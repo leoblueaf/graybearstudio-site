@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>The quantum room · Beyond Sense</title>
+<meta name="description" content="Fire particles one at a time through two slits. Predict the pattern, then find out which path they took.">
+<style>
+:root{--bg:#05060f;--ink:#e9ecff;--dim:#9aa0c3;--faint:#5b6190;--cyan:#5ee7ff;--gold:#ffc857;--violet:#a98bff;--panel:rgba(14,16,38,.72);--line:rgba(170,180,255,.16)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+a{color:var(--dim);text-decoration:none}a:hover{color:var(--ink)}
+.ui{position:fixed;z-index:2;transition:opacity .4s}
+body.rec .ui{opacity:0;pointer-events:none}
+.top{top:max(16px,env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.brand b{display:block;font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;letter-spacing:0;text-transform:none;color:var(--ink);margin-top:4px}
+.rooms{font-size:12px;margin-top:6px;letter-spacing:0;text-transform:none}
+.count{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim);text-align:right}
+#count{display:block;font-size:28px;color:var(--ink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.bottom{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.graph{padding:10px 12px 8px}
+.graph h3{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--dim);letter-spacing:.04em;display:flex;justify-content:space-between}
+#gcv{width:100%;height:120px;display:block}
+.controls{padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:300px}
+.sliders{display:grid;grid-template-columns:1fr;gap:8px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label{font-size:12px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.val{font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:-1px;margin-left:4px}
+button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button.primary{background:var(--gold);color:#1d1404;border-color:var(--gold)}
+button.on{border-color:var(--gold);color:var(--gold)}
+.seg{display:flex;gap:4px}.seg button{padding:6px 10px;font-size:12px}
+.overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,4,12,.55)}
+.overlay.hide{display:none}
+.modal{max-width:560px;width:100%;padding:26px 26px 22px}
+.step{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+.modal h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:30px;line-height:1.15;margin:8px 0 10px}
+.modal p{color:#c9cdf0;line-height:1.6;margin:0 0 14px;font-size:15px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.choices button{border-radius:12px;padding:12px;text-align:left}
+.choices button.on{border-color:var(--gold);background:rgba(255,200,87,.14);color:var(--ink)}
+.note{font-size:12px;color:var(--faint)}
+.toast{left:20px;top:104px;padding:14px 18px;max-width:440px;width:calc(100% - 32px);display:none;z-index:4}
+.toast.show{display:block}
+.toast b{color:var(--gold)}
+.toast .row{margin-top:10px}
+.learn{max-height:74vh;overflow:auto}
+.learn h4{margin:18px 0 6px;font-size:14px;font-weight:500}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);margin:0 6px 6px 0}
+.tag.exp{color:var(--gold);border-color:rgba(255,200,87,.35)}
+.tag.model{color:var(--cyan);border-color:rgba(94,231,255,.35)}
+.tag.sim{color:var(--violet);border-color:rgba(169,139,255,.35)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:3;font-size:11px;color:var(--faint);display:none}
+body.rec .hint{display:block}
+@media (min-width:1100px){.sliders{grid-template-columns:1fr 1fr 1fr}.controls{min-width:520px}}
+@media (max-width:720px){.toast{left:50%;transform:translateX(-50%);max-width:none}.lg{display:none}.top{left:16px;right:16px}.brand{font-size:10px;letter-spacing:.14em}.brand b{font-size:20px}#count{font-size:20px}.bottom{grid-template-columns:1fr;gap:8px}.graph{padding:8px 10px 6px}.controls{min-width:0;padding:10px 12px;gap:6px}.sliders{grid-template-columns:1fr 1fr 1fr;gap:8px}#gcv{height:70px}button{padding:7px 11px;font-size:12px}.choices{grid-template-columns:1fr}.modal h2{font-size:25px}label{font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Particles passing two slits and landing on a screen"></canvas>
+
+<div class="ui top">
+  <div class="brand">Beyond Sense · Room B<b>The quantum room</b>
+    <div class="rooms"><a href="../">← The butterfly effect</a></div></div>
+  <div class="count">particles detected<span id="count">0</span></div>
+</div>
+
+<div class="ui bottom">
+  <div class="card graph">
+    <h3><span>Where they landed</span><button id="curve" style="padding:3px 10px;font-size:11px">Show the math</button></h3>
+    <canvas id="gcv" aria-label="Histogram of detection positions across the screen"></canvas>
+  </div>
+  <div class="card controls">
+    <div class="sliders">
+      <div><label for="lam">Color<span class="lg"> (wavelength)</span> <span class="val" id="lamv"></span><i class="sw" id="lamsw"></i></label><input id="lam" type="range" min="400" max="700" step="10" value="550"></div>
+      <div><label for="sep">Slit gap <span class="val" id="sepv"></span></label><input id="sep" type="range" min="10" max="40" step="1" value="20"></div>
+      <div><label for="wp">Path info <span class="val" id="wpv"></span></label><input id="wp" type="range" min="0" max="100" step="5" value="0"></div>
+    </div>
+    <div class="row">
+      <span class="note">Rate</span>
+      <div class="seg" id="rate"><button data-r="2">2/s</button><button data-r="20">20/s</button><button data-r="300">300/s</button><button data-r="3000">3000/s</button></div>
+    </div>
+    <div class="row">
+      <button id="clear" class="primary">Clear screen</button>
+      <button id="pause">Pause</button>
+      <button id="learnBtn">How it works</button>
+      <button id="rec" title="Hide the controls for a clean recording (press H to bring them back)">Clean view</button>
+    </div>
+  </div>
+</div>
+
+<div class="ui card toast" id="toast" role="status"></div>
+<div class="hint">Press H or tap twice to show the controls</div>
+
+<div class="overlay" id="predict">
+  <div class="card modal">
+    <div class="step" id="pstep">Predict</div>
+    <h2 id="ptitle">One particle at a time</h2>
+    <p id="ptext">A source fires single particles of light toward a wall with two narrow slits. Behind the wall, a screen records exactly where each one lands, as a single dot. Only one particle is in flight at a time.</p>
+    <p><b id="pq">After thousands of particles, what pattern will the dots make?</b></p>
+    <div class="choices" id="choices"></div>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <span class="note">Physics computed live in your browser</span>
+      <button class="primary" id="go">Fire</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hide" id="learn">
+  <div class="card modal learn">
+    <div class="step">Understand</div>
+    <h2>Each particle lands in one spot. The pattern comes from waves.</h2>
+    <span class="tag exp">Established experiment</span><span class="tag model">Mathematical model</span><span class="tag sim">Simplified simulation</span>
+    <p>Every detection is a single dot, like a particle. But where the dots are allowed to land follows the rule for two overlapping waves: in some places the waves from the two slits add up, in others they cancel. Fire enough particles and the stripes appear, even though no two particles were ever in flight together.</p>
+    <h4>What changes when we learn the path</h4>
+    <p>The which-path slider adds something that records which slit each particle went through, such as a marker that interacts with the particle. When that record could tell the two paths apart, the stripes fade. Halfway information gives faded stripes. The rule is exact: fringe visibility squared plus path distinguishability squared cannot exceed one, and here they add to exactly one.</p>
+    <h4>What this does not show</h4>
+    <p>The stripes do not vanish because a person looked. They vanish because a physical record of the path exists, whether or not anyone ever reads it. Nothing here shows that consciousness causes the outcome; that idea is an interpretation, not a finding. The animated ripples are only a picture of the waves. The simulation does not show a particle travelling along a path, because quantum mechanics does not give it one between source and screen.</p>
+    <h4>Real experiments</h4>
+    <p class="note">Single-particle build-up of two-slit stripes has been recorded with electrons (Tonomura and colleagues, Hitachi, 1989) and with single photons. The visibility and path-information rule: Berthold-Georg Englert, "Fringe Visibility and Which-Way Information: An Inequality," Physical Review Letters, 1996.</p>
+    <h4>The model</h4>
+    <p class="note">Far-field (Fraunhofer) two-slit pattern: slit width 5 µm, screen 1 m away, screen width 20 cm. Probability of landing at each point = single-slit envelope × (1 + V cos(phase difference)) / 2, with V = √(1 − D²) for path distinguishability D. Each dot is drawn at random from that probability with a fixed seed, so a run can be replayed exactly. Checked numerically: fringe spacing within 2% of λD/d, and measured stripe contrast matches V.</p>
+    <div class="row" style="justify-content:flex-end"><button class="primary" id="closeLearn">Back to the experiment</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { buildCDF, sample, rng, intensity, HALF_W } from './qphysics.js';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ctx = stage.getContext('2d');
+const gcv = $('gcv'), g = gcv.getContext('2d');
+const qs = new URLSearchParams(location.search);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const NB = 160;
+
+let lam = 550e-9, d = 20e-6, Dw = 0, rate = 20, paused = false, running = false, showCurve = false;
+let table, rand, hits = [], bins = new Float64Array(NB), nHits = 0, acc = 0, stage2 = 'first', guess = null, flashes = [], waveT = 0;
+
+function nmColor(nm, a = 1) {
+  let r = 0, gg = 0, b = 0;
+  if (nm < 440) { r = (440 - nm) / 60; b = 1; } else if (nm < 490) { gg = (nm - 440) / 50; b = 1; }
+  else if (nm < 510) { gg = 1; b = (510 - nm) / 20; } else if (nm < 580) { r = (nm - 510) / 70; gg = 1; }
+  else if (nm < 645) { r = 1; gg = (645 - nm) / 65; } else { r = 1; }
+  const f = nm < 420 ? 0.4 + 0.6 * (nm - 380) / 40 : nm > 680 ? 0.4 + 0.6 * (720 - nm) / 40 : 1;
+  const c = v => Math.round(255 * Math.pow(Math.max(0, v * f), 0.8));
+  return `rgba(${c(r)},${c(gg)},${c(b)},${a})`;
+}
+function labels() {
+  $('lamv').textContent = Math.round(lam * 1e9) + ' nm'; $('lamsw').style.background = nmColor(lam * 1e9);
+  $('sepv').textContent = Math.round(d * 1e6) + ' µm'; $('wpv').textContent = Math.round(Dw * 100) + '%';
+  [...$('rate').children].forEach(b => b.classList.toggle('on', +b.dataset.r === rate));
+}
+function clearScreen(seed = 1) {
+  table = buildCDF(lam, d, Dw); rand = rng(seed); hits = []; bins = new Float64Array(NB); nHits = 0; acc = 0;
+  dotLayer.getContext('2d').clearRect(0, 0, dotLayer.width, dotLayer.height); $('count').textContent = '0';
+}
+
+// ---------- layout ----------
+let W, H, dpr; const dotLayer = document.createElement('canvas');
+function geom() {
+  const top = document.querySelector('.top').getBoundingClientRect().bottom + 10;
+  const rec = document.body.classList.contains('rec');
+  const bottom = rec ? H - 20 : document.querySelector('.bottom').getBoundingClientRect().top - 14;
+  const h = Math.max(160, bottom - top);
+  const sw = Math.min(W - 40, 900);
+  return { sx: W / 2, sy: top + h * 0.06, by: top + h * 0.32, scrY: top + h * 0.86, scrH: Math.max(26, h * 0.12), x0: (W - sw) / 2, sw, h };
+}
+function xToPx(x, G) { return G.x0 + ((x + HALF_W) / (2 * HALF_W)) * G.sw; }
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  stage.width = W * dpr; stage.height = H * dpr;
+  dotLayer.width = W * dpr; dotLayer.height = H * dpr;
+  const r = gcv.getBoundingClientRect(); gcv.width = r.width * dpr; gcv.height = r.height * dpr;
+  redrawDots();
+}
+function redrawDots() {
+  const G = geom(), c = dotLayer.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  for (const [x, y] of hits) plotDot(c, G, x, y);
+}
+function plotDot(c, G, x, y) {
+  c.globalCompositeOperation = 'lighter';
+  c.fillStyle = nmColor(lam * 1e9, 0.55);
+  c.beginPath(); c.arc(xToPx(x, G), G.scrY - G.scrH / 2 + y * G.scrH, 1.1, 0, 7); c.fill();
+}
+
+// ---------- firing ----------
+function fire(n) {
+  const G = geom(), c = dotLayer.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (let i = 0; i < n; i++) {
+    const x = sample(table, rand()), y = rand();
+    hits.push([x, y]); nHits++;
+    const b = Math.floor((x + HALF_W) / (2 * HALF_W) * NB); if (b >= 0 && b < NB) bins[b]++;
+    plotDot(c, G, x, y);
+    if (n <= 3 && !reduce) flashes.push({ x, y, t: 0 });
+  }
+  $('count').textContent = nHits.toLocaleString();
+  checkMilestones();
+}
+
+// ---------- prediction flow ----------
+const Q1 = [['two', 'Two bright bands, one behind each slit'], ['stripes', 'Many stripes, bright and dark'], ['blob', 'One blob in the middle'], ['random', 'Random scatter everywhere']];
+const Q2 = [['same', 'The same stripes'], ['fade', 'The stripes fade away'], ['two', 'Two sharp bands'], ['stop', 'Particles stop arriving']];
+function showChoices(list) {
+  $('choices').innerHTML = list.map(([v, t]) => `<button data-v="${v}">${t}</button>`).join(''); guess = null;
+}
+$('choices').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; guess = b.dataset.v; [...$('choices').children].forEach(c => c.classList.toggle('on', c === b)); });
+showChoices(Q1);
+$('go').onclick = () => {
+  $('predict').classList.add('hide');
+  if (stage2 === 'second') { Dw = 1; $('wp').value = 100; labels(); }
+  clearScreen(stage2 === 'second' ? 2 : 1); running = true; window.__g = guess;
+};
+function hideToast() { $('toast').classList.remove('show'); }
+function toast(html, buttons) {
+  if (document.body.classList.contains('rec')) return;
+  $('toast').innerHTML = html + `<div class="row">${buttons.map(([id, t, p]) => `<button id="${id}"${p ? ' class="primary"' : ''}>${t}</button>`).join('')}</div>`;
+  $('toast').style.top = W < 720 ? 'max(10px, env(safe-area-inset-top))' : '';
+  $('toast').classList.add('show');
+}
+let told20 = false;
+function checkMilestones() {
+  if (!told20 && rate <= 20 && nHits >= 25 && stage2 === 'first') {
+    told20 = true;
+    toast(`<div class="step">Experience</div><div style="margin-top:6px">Each particle arrives as one dot, in one place. So far it looks random. Speed it up and watch.</div>`, [['fast', 'Speed up to 300/s', 1], ['ok1', 'Keep watching']]);
+    $('fast').onclick = () => { rate = 300; labels(); hideToast(); }; $('ok1').onclick = hideToast;
+  }
+  if (stage2 === 'first' && nHits >= 4000 && Dw === 0) {
+    stage2 = 'firstDone';
+    const g1 = window.__g, right = g1 === 'stripes';
+    toast(`<div class="step">Discover</div><div style="margin-top:6px"><b>Stripes.</b> Every particle landed as a single dot, yet together they built an interference pattern, which only waves make. ${right ? 'You called it.' : g1 ? 'Not what you guessed. Most people expect two bands.' : ''}</div>`,
+      [['next2', 'Next: track which slit', 1], ['why1', 'Why does this happen?'], ['ok2', 'Keep watching']]);
+    $('next2').onclick = () => { hideToast(); stage2 = 'second'; $('pstep').textContent = 'Predict, part two';
+      $('ptitle').textContent = 'Now record which slit'; $('ptext').textContent = 'We add a marker at the slits that leaves a record of which slit each particle went through. Nobody needs to read the record. Same source, same slits, same screen.';
+      $('pq').textContent = 'What happens to the pattern?'; showChoices(Q2); $('predict').classList.remove('hide'); };
+    $('why1').onclick = () => { hideToast(); $('learn').classList.remove('hide'); }; $('ok2').onclick = hideToast;
+  }
+  if (stage2 === 'second' && nHits >= 4000 && Dw === 1) {
+    stage2 = 'secondDone';
+    const g2 = window.__g;
+    toast(`<div class="step">Discover</div><div style="margin-top:6px"><b>The stripes are gone.</b> With the path recorded, the screen shows only the smooth sum of two single-slit patterns. ${g2 === 'fade' ? 'You called it.' : g2 ? 'Not what you guessed.' : ''} Try the which-path slider at 60% to see partly faded stripes.</div>`,
+      [['half', 'Try 60%', 1], ['why2', 'Why?'], ['ok3', 'Keep watching']]);
+    $('half').onclick = () => { hideToast(); Dw = 0.6; $('wp').value = 60; labels(); clearScreen(3); rate = 300; labels(); };
+    $('why2').onclick = () => { hideToast(); $('learn').classList.remove('hide'); }; $('ok3').onclick = hideToast;
+  }
+}
+
+// ---------- controls ----------
+$('lam').oninput = e => { lam = e.target.value * 1e-9; labels(); clearScreen(); };
+$('sep').oninput = e => { d = e.target.value * 1e-6; labels(); clearScreen(); };
+$('wp').oninput = e => { Dw = e.target.value / 100; labels(); clearScreen(); };
+$('rate').onclick = e => { const b = e.target.closest('button'); if (!b) return; rate = +b.dataset.r; labels(); };
+$('clear').onclick = () => { clearScreen(); running = true; };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
+$('curve').onclick = () => { showCurve = !showCurve; $('curve').classList.toggle('on', showCurve); $('curve').textContent = showCurve ? 'Hide the math' : 'Show the math'; };
+$('learnBtn').onclick = () => $('learn').classList.remove('hide');
+$('closeLearn').onclick = () => $('learn').classList.add('hide');
+$('rec').onclick = () => { document.body.classList.add('rec'); redrawDots(); };
+addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') { document.body.classList.toggle('rec'); redrawDots(); } });
+addEventListener('dblclick', () => { document.body.classList.remove('rec'); redrawDots(); });
+
+// ---------- drawing ----------
+const stars = Array.from({ length: 120 }, (_, i) => [((i * 9301 + 49297) % 233280) / 233280, ((i * 4096 + 150889) % 714025) / 714025, (i % 7) / 7]);
+function draw() {
+  const G = geom();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = ctx.createRadialGradient(W / 2, G.by, 0, W / 2, G.by, Math.max(W, H) * 0.8);
+  bg.addColorStop(0, '#11163a'); bg.addColorStop(0.55, '#080a1e'); bg.addColorStop(1, '#03040b');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, b] of stars) { ctx.fillStyle = `rgba(200,210,255,${0.06 + b * 0.2})`; ctx.fillRect(x * W, y * H, 1.2, 1.2); }
+  const nm = lam * 1e9, gap = Math.max(18, Math.min(90, (d / 40e-6) * 90 * (G.sw / 900) + 10));
+  const s1 = W / 2 - gap / 2, s2 = W / 2 + gap / 2;
+  // ripples: from the source to the wall, then from each slit to the screen (a picture of the wave, not a path)
+  if (running && !paused) waveT += reduce ? 0 : 0.6;
+  ctx.lineWidth = 1.2;
+  const spacing = 22;
+  for (let k = 0; k < 8; k++) {
+    const r = ((waveT + k * spacing) % (spacing * 8));
+    const a = 0.3 * (1 - r / (spacing * 8));
+    ctx.strokeStyle = nmColor(nm, a);
+    ctx.beginPath(); ctx.arc(G.sx, G.sy, r * (G.by - G.sy) / (spacing * 8), 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  }
+  const reach = G.scrY - G.by;
+  for (const [sx, tint] of [[s1, 'left'], [s2, 'right']]) {
+    for (let k = 0; k < 10; k++) {
+      const r = ((waveT + k * spacing) % (spacing * 10)) * reach / (spacing * 10);
+      const a = 0.28 * (1 - r / reach);
+      ctx.strokeStyle = Dw > 0 ? (tint === 'left' ? `rgba(94,231,255,${a * (0.4 + 0.6 * Dw)})` : `rgba(255,120,200,${a * (0.4 + 0.6 * Dw)})`) : nmColor(nm, a);
+      ctx.beginPath(); ctx.arc(sx, G.by, r, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    }
+  }
+  // source
+  const sg = ctx.createRadialGradient(G.sx, G.sy, 0, G.sx, G.sy, 26);
+  sg.addColorStop(0, nmColor(nm, 0.95)); sg.addColorStop(0.3, nmColor(nm, 0.3)); sg.addColorStop(1, nmColor(nm, 0));
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(G.sx, G.sy, 26, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(G.sx, G.sy, 3, 0, 7); ctx.fill();
+  // wall with two slits
+  ctx.fillStyle = 'rgba(190,200,255,.28)';
+  const sl = 4;
+  ctx.fillRect(G.x0, G.by - 3, s1 - sl - G.x0, 6); ctx.fillRect(s1 + sl, G.by - 3, s2 - s1 - 2 * sl, 6); ctx.fillRect(s2 + sl, G.by - 3, G.x0 + G.sw - s2 - sl, 6);
+  // which-path markers
+  if (Dw > 0) for (const [sx, col] of [[s1, '94,231,255'], [s2, '255,120,200']]) {
+    const gl = ctx.createRadialGradient(sx, G.by, 0, sx, G.by, 18); gl.addColorStop(0, `rgba(${col},${0.7 * Dw})`); gl.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(sx, G.by, 18, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(155,160,195,.8)'; ctx.font = '11px ui-sans-serif,system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('two slits', G.x0, G.by - 10);
+  ctx.fillText(Dw > 0 ? `path marker on (${Math.round(Dw * 100)}%)` : 'no path marker', G.x0 + G.sw - 150, G.by - 10);
+  // screen
+  ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fillRect(G.x0, G.scrY - G.scrH / 2, G.sw, G.scrH);
+  ctx.strokeStyle = 'rgba(170,180,255,.18)'; ctx.strokeRect(G.x0 + 0.5, G.scrY - G.scrH / 2 + 0.5, G.sw - 1, G.scrH - 1);
+  ctx.fillText('detector screen', G.x0, G.scrY + G.scrH / 2 + 14);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(dotLayer, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // fresh-hit flashes (slow rates only)
+  flashes = flashes.filter(f => (f.t += 1) < 30);
+  for (const f of flashes) {
+    const x = xToPx(f.x, G), y = G.scrY - G.scrH / 2 + f.y * G.scrH, r = 3 + f.t * 0.6, a = 1 - f.t / 30;
+    const fg = ctx.createRadialGradient(x, y, 0, x, y, r * 3); fg.addColorStop(0, `rgba(255,255,255,${a})`); fg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y, r * 3, 0, 7); ctx.fill();
+  }
+  drawGraph();
+}
+function drawGraph() {
+  const w = gcv.width, h = gcv.height; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  const mx = Math.max(1, ...bins), bw = w / NB;
+  g.fillStyle = nmColor(lam * 1e9, 0.75);
+  for (let i = 0; i < NB; i++) { const bh = (bins[i] / mx) * (h - 14 * dpr); g.fillRect(i * bw + 0.5, h - 12 * dpr - bh, Math.max(1, bw - 1), bh); }
+  g.fillStyle = '#5b6190'; g.font = `${10 * dpr}px ui-sans-serif,system-ui`;
+  g.fillText('−10 cm', 0, h - 1); g.fillText('0', w / 2 - 3 * dpr, h - 1); g.fillText('+10 cm', w - 38 * dpr, h - 1);
+  if (showCurve && nHits > 0) {
+    // expected counts per bin from the probability model
+    const per = new Float64Array(NB); let tot = 0;
+    for (let i = 0; i < NB; i++) { let s = 0; for (let k = 0; k < 6; k++) s += intensity(-HALF_W + (i + (k + 0.5) / 6) * 2 * HALF_W / NB, lam, d, Dw); per[i] = s; tot += s; }
+    const scale = nHits / tot; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5 * dpr; g.beginPath();
+    for (let i = 0; i < NB; i++) { const y = h - 12 * dpr - (per[i] * scale / mx) * (h - 14 * dpr), x = (i + 0.5) * bw; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+}
+
+// ---------- loop ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (running && !paused && !window.__manual) { acc += rate * dt; const n = Math.floor(acc); if (n > 0) { acc -= n; fire(n); } }
+  draw(); requestAnimationFrame(loop);
+}
+addEventListener('resize', resize);
+labels(); resize(); clearScreen();
+if (qs.has('record')) { document.body.classList.add('rec'); $('predict').classList.add('hide'); running = true; rate = 300; labels(); redrawDots(); }
+requestAnimationFrame(loop);
+
+window.BeyondSense = {
+  step(frames = 1, fps = 60) { window.__manual = true; running = true; for (let i = 0; i < frames; i++) { acc += rate / fps; const n = Math.floor(acc); if (n > 0) { acc -= n; fire(n); } waveT += 0.6; } draw(); return nHits; },
+  set(o) { if (o.rate) rate = o.rate; if (o.which !== undefined) { Dw = o.which; $('wp').value = o.which * 100; } labels(); clearScreen(o.seed || 1); draw(); },
+  state: () => ({ nHits, Dw, lam, d })
+};
+</script>
+</body>
+</html>
