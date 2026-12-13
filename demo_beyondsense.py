@@ -1,4 +1,4 @@
-"""Beyond Sense prototype rooms: D, the butterfly effect (/) and B, the quantum room (/quantum/) (unlisted, noindex, out of the sitemap).
+"""Beyond Sense prototype: home (/), butterfly room (/butterfly/), quantum room (/quantum/) (unlisted, noindex, out of the sitemap).
 
 Prototype for the AWS Amplify Your Ideas entry (13 Dec 2026). Published at
 /demo/beyond-sense/ so David can try it on his phone. Pure client-side: no data

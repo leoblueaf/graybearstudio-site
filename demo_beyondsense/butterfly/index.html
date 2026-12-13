@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>The butterfly effect · Beyond Sense</title>
+<meta name="description" content="Two pendulums start almost exactly the same. Predict how long until you can tell them apart.">
+<style>
+:root{--bg:#05060f;--ink:#e9ecff;--dim:#9aa0c3;--faint:#5b6190;--cyan:#5ee7ff;--gold:#34d399;--accent:#8b5cf6;--violet:#a98bff;--panel:rgba(14,16,38,.72);--line:rgba(170,180,255,.16)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;z-index:2;transition:opacity .4s}
+body.rec .ui{opacity:0;pointer-events:none}
+.top{top:max(16px,env(safe-area-inset-top));left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+.brand{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+.brand b{display:block;font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:26px;letter-spacing:0;text-transform:none;color:var(--ink);margin-top:4px}
+.clock{font-variant-numeric:tabular-nums;font-size:13px;color:var(--dim);text-align:right}
+#clock{display:block;font-size:28px;color:var(--ink)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-top:8px;justify-content:flex-end}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.bottom{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.graph{padding:10px 12px 8px}
+.graph h3{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--dim);letter-spacing:.04em}
+#gcv{width:100%;height:150px;display:block}
+.controls{padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:250px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+label{font-size:12px;color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.val{font-variant-numeric:tabular-nums;font-size:13px}
+button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.12)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.overlay{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,4,12,.55)}
+.overlay.hide{display:none}
+.modal{max-width:540px;width:100%;padding:26px 26px 22px}
+.step{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--violet)}
+.modal h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:30px;line-height:1.15;margin:8px 0 10px}
+.modal p{color:#c9cdf0;line-height:1.6;margin:0 0 14px;font-size:15px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.choices button{border-radius:12px;padding:12px;text-align:left}
+.choices button.on{border-color:var(--accent);background:rgba(139,92,246,.18)}
+.note{font-size:12px;color:var(--faint)}
+.toast{left:50%;transform:translateX(-50%);top:110px;padding:14px 18px;z-index:4;max-width:560px;width:calc(100% - 32px);display:none}
+.toast.show{display:block}
+.toast b{color:var(--gold)}
+.toast .row{margin-top:10px}
+.learn{max-height:72vh;overflow:auto}
+.learn h4{margin:18px 0 6px;font-size:14px;font-weight:500;color:var(--ink)}
+.tag{display:inline-block;font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);margin:0 6px 6px 0}
+.tag.model{color:var(--cyan);border-color:rgba(94,231,255,.35)}
+.tag.sim{color:var(--violet);border-color:rgba(169,139,255,.35)}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;z-index:3;font-size:11px;color:var(--faint);display:none}
+body.rec .hint{display:block}
+@media (max-width:720px){.top{left:16px;right:16px}.brand{font-size:10px;letter-spacing:.14em}.brand b{font-size:20px}#clock{font-size:20px}.legend{gap:8px;font-size:11px}.bottom{grid-template-columns:1fr;gap:8px}.graph{padding:8px 10px 6px}.controls{min-width:0;padding:10px 12px;gap:6px}.sliders{display:grid;grid-template-columns:1fr 1fr;gap:10px}#gcv{height:84px}button{padding:7px 11px;font-size:12px}.choices{grid-template-columns:1fr}.modal h2{font-size:25px}}
+@media (prefers-reduced-motion:reduce){.ui{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Two double pendulums swinging from the same pivot"></canvas>
+
+<div class="ui top">
+  <div class="brand">Beyond Sense<b>The butterfly effect</b><div style="font-size:12px;margin-top:6px;letter-spacing:0;text-transform:none;pointer-events:auto"><a href="../" style="color:var(--dim);text-decoration:none">← All rooms</a> &nbsp; <a href="../quantum/" style="color:var(--dim);text-decoration:none">Next: the quantum room →</a></div></div>
+  <div class="clock">time<span id="clock">0.0 s</span>
+    <div class="legend"><span><i class="dot" style="background:var(--cyan)"></i>A</span><span><i class="dot" style="background:var(--violet)"></i>B (nudged)</span></div>
+  </div>
+</div>
+
+<div class="ui bottom">
+  <div class="card graph">
+    <h3>Gap between the two tips (log scale)</h3>
+    <canvas id="gcv" aria-label="Graph of the gap between the pendulum tips over time"></canvas>
+  </div>
+  <div class="card controls">
+    <div class="sliders"><div>
+      <label for="eps">Nudge given to B: <span class="val" id="epsv"></span></label>
+      <input id="eps" type="range" min="-10" max="-2" step="1" value="-6">
+    </div>
+    <div>
+      <label for="spd">Speed: <span class="val" id="spdv">1×</span></label>
+      <input id="spd" type="range" min="0" max="4" step="1" value="2">
+    </div></div>
+    <div class="row">
+      <button id="replay" class="primary">Replay</button>
+      <button id="pause">Pause</button>
+      <button id="learnBtn">How it works</button>
+      <button id="rec" title="Hide the controls for a clean recording (press H to bring them back)">Clean view</button>
+    </div>
+  </div>
+</div>
+
+<div class="ui card toast" id="toast" role="status"></div>
+<div class="hint">Press H or tap twice to show the controls</div>
+
+<div class="overlay" id="predict">
+  <div class="card modal">
+    <div class="step">Predict</div>
+    <h2>Two pendulums. One tiny difference.</h2>
+    <p>Pendulum A and pendulum B start in the same spot, released at the same moment. B gets a nudge of one millionth of a radian, far smaller than a hair's width at the tip. Both follow the exact same laws of motion. Nothing random happens.</p>
+    <p><b>How long until you can see they are no longer moving together?</b></p>
+    <div class="choices" id="choices">
+      <button data-v="never">They never will</button>
+      <button data-v="60">About a minute</button>
+      <button data-v="20">About 20 seconds</button>
+      <button data-v="8">Under 10 seconds</button>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:14px">
+      <span class="note">Frictionless model · computed live in your browser</span>
+      <button class="primary" id="go">Release</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hide" id="learn">
+  <div class="card modal learn">
+    <div class="step">Understand</div>
+    <h2>Deterministic is not the same as predictable</h2>
+    <span class="tag model">Established mathematics</span><span class="tag sim">Simplified simulation</span>
+    <p>Every swing here follows Newton's laws exactly. Run the same start twice and you get the same motion. That is what deterministic means. Yet a double pendulum is chaotic: any difference in the start, however small, grows roughly exponentially until the two motions have nothing in common.</p>
+    <h4>What the graph shows</h4>
+    <p>The purple line is the distance between the two tips. On a log scale, steady exponential growth looks like a straight climb. <span id="rateText">Release the pendulums to measure the growth rate.</span> A smaller nudge only buys a few extra seconds: try one ten-thousandth of the default and watch the split arrive only a little later.</p>
+    <h4>Is this just computer rounding?</h4>
+    <p>No. The blue line is a check: pendulum A computed a second time with steps half as long. Its difference from A is the computer's own error, and it starts around a hundred-billionth of a metre. The nudge you gave B is far bigger, so the split you see is real behavior of the equations. Rounding error grows by the same chaotic rule, though, so after roughly 15 seconds no computer can say exactly where this pendulum is. That is a forecast horizon, the same reason weather forecasts fade after about two weeks.</p>
+    <h4>What this is not</h4>
+    <p>Chaos is not randomness, and it is not a sign the laws are broken. The model leaves out friction, air and rod mass, so a real pendulum loses energy and diverges a little differently. The core behavior, sensitive dependence on starting conditions, has been measured in real double pendulums.</p>
+    <h4>The model</h4>
+    <p class="note">Two 1 kg point masses on 1 m massless rods, g = 9.81 m/s², start angles 115° and 138°. Fourth-order Runge-Kutta integration at 2,000 steps per simulated second. Total energy stays constant to about one part in a billion over a minute.</p>
+    <h4>Further reading</h4>
+    <p class="note">Edward N. Lorenz, "Deterministic Nonperiodic Flow," Journal of the Atmospheric Sciences, 1963. Steven H. Strogatz, Nonlinear Dynamics and Chaos.</p>
+    <div class="row" style="justify-content:flex-end"><button class="primary" id="closeLearn">Back to the pendulums</button></div>
+  </div>
+</div>
+
+<script type="module">
+import { rk4, energy, tip, tipGap, L1, L2 } from './physics.js';
+
+const START = [2.0, 2.4, 0, 0];      // 115° and 138°, released from rest
+const DT = 1 / 2000;                  // simulated seconds per step
+const SEE = 0.05;                     // 5 cm: about where the eye can tell them apart
+const SPEEDS = [0.25, 0.5, 1, 1.5, 2];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const qs = new URLSearchParams(location.search);
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ctx = stage.getContext('2d');
+const gcv = $('gcv'), g = gcv.getContext('2d');
+
+let A, B, H, t, running, paused, eps, speed, trailA, trailB, hist, split, noiseSplit, guess, E0;
+
+function epsLabel(e) { return '10' + String(e).replace('-', '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) + ' rad'; }
+function reset() {
+  A = Float64Array.from(START); H = Float64Array.from(START); B = Float64Array.from(START);
+  B[1] += Math.pow(10, eps);
+  t = 0; split = null; noiseSplit = null; trailA = []; trailB = []; hist = []; E0 = energy(A);
+  hideToast();
+}
+function setEps(v) { eps = v; $('epsv').textContent = epsLabel(v); }
+function setSpeed(i) { speed = SPEEDS[i]; $('spdv').textContent = speed + '×'; }
+
+setEps(+(qs.get('nudge') || -6)); $('eps').value = eps;
+setSpeed(2);
+reset(); running = false; paused = false;
+
+// ---------- prediction ----------
+$('choices').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  guess = b.dataset.v;
+  [...$('choices').children].forEach(c => c.classList.toggle('on', c === b));
+});
+$('go').onclick = () => { $('predict').classList.add('hide'); reset(); running = true; };
+
+// ---------- controls ----------
+$('eps').oninput = e => { setEps(+e.target.value); reset(); running = true; };
+$('spd').oninput = e => setSpeed(+e.target.value);
+$('replay').onclick = () => { reset(); running = true; paused = false; $('pause').textContent = 'Pause'; };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Resume' : 'Pause'; };
+$('learnBtn').onclick = () => $('learn').classList.remove('hide');
+$('closeLearn').onclick = () => $('learn').classList.add('hide');
+$('rec').onclick = () => document.body.classList.add('rec');
+addEventListener('keydown', e => { if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('rec'); });
+addEventListener('dblclick', () => document.body.classList.remove('rec'));
+if (qs.has('record')) { document.body.classList.add('rec'); $('predict').classList.add('hide'); running = true; }
+
+function hideToast() { $('toast').classList.remove('show'); }
+function growthRate() {
+  // seconds for the gap to grow tenfold, fitted between 1e-5 m and 1e-2 m
+  const pts = hist.filter(p => p[1] > 1e-5 && p[1] < 1e-2);
+  if (pts.length < 10) return null;
+  const n = pts.length; let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const [x, y0] of pts) { const y = Math.log10(y0); sx += x; sy += y; sxx += x * x; sxy += x * y; }
+  const slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  return slope > 0 ? 1 / slope : null;
+}
+function showSplit() {
+  const r = growthRate();
+  const verdict = guess === undefined ? '' :
+    guess === 'never' ? 'You guessed they never would. Most people do.' :
+    `You guessed ${guess === '8' ? 'under 10 seconds' : guess === '20' ? 'about 20 seconds' : 'about a minute'}.`;
+  $('toast').innerHTML = `<div class="step">Discover</div><div style="margin-top:6px">They split at <b>${split.toFixed(1)} s</b>. ${verdict}</div>` +
+    (r ? `<div class="note" style="margin-top:6px">The gap grew about ten times every ${r.toFixed(1)} seconds, from ${epsLabel(eps)} to a visible difference.</div>` : '') +
+    `<div class="row"><button id="whyBtn" class="primary">Why does this happen?</button><button id="tryBtn">Try a smaller nudge</button><button id="okBtn">Keep watching</button></div>`;
+  $('toast').classList.add('show');
+  $('toast').style.top = W < 720 ? 'max(10px, env(safe-area-inset-top))' : '';
+  if (r) $('rateText').textContent = `In your run, the gap grew about ten times every ${r.toFixed(1)} seconds.`;
+  $('okBtn').onclick = hideToast;
+  $('whyBtn').onclick = () => { hideToast(); $('learn').classList.remove('hide'); };
+  $('tryBtn').onclick = () => { setEps(Math.max(-10, eps - 3)); $('eps').value = eps; reset(); running = true; };
+}
+
+// ---------- drawing ----------
+let W, Hh, dpr;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; Hh = innerHeight;
+  stage.width = W * dpr; stage.height = Hh * dpr;
+  const r = gcv.getBoundingClientRect();
+  gcv.width = r.width * dpr; gcv.height = r.height * dpr;
+}
+addEventListener('resize', resize); resize();
+
+function layout() {
+  const top = document.querySelector('.top').getBoundingClientRect().bottom + 12;
+  const rec = document.body.classList.contains('rec');
+  const bottom = rec ? Hh - 16 : document.querySelector('.bottom').getBoundingClientRect().top - 12;
+  const avail = Math.max(120, bottom - top);
+  const s = Math.min(W * 0.44, avail * 0.48) / (L1 + L2);
+  return { cx: W / 2, cy: top + avail / 2, s };
+}
+function pos(s, L) {
+  const x1 = L.cx + L.s * L1 * Math.sin(s[0]), y1 = L.cy + L.s * L1 * Math.cos(s[0]);
+  return [x1, y1, x1 + L.s * L2 * Math.sin(s[1]), y1 + L.s * L2 * Math.cos(s[1])];
+}
+const TRAIL = reduce ? 120 : 900;
+function drawTrail(tr, rgb) {
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const bands = 24, n = tr.length;
+  for (let k = 0; k < bands; k++) {
+    const i0 = Math.floor(k * n / bands), i1 = Math.min(n - 1, Math.floor((k + 1) * n / bands) + 1);
+    if (i1 - i0 < 1) continue;
+    const a = (k + 1) / bands;
+    ctx.strokeStyle = `rgba(${rgb},${(a * a * 0.8).toFixed(3)})`;
+    ctx.lineWidth = 0.8 + a * 2;
+    ctx.beginPath(); ctx.moveTo(tr[i0][0], tr[i0][1]);
+    for (let i = i0 + 1; i <= i1; i++) ctx.lineTo(tr[i][0], tr[i][1]);
+    ctx.stroke();
+  }
+}
+function glow(x, y, r, rgb) {
+  const gr = ctx.createRadialGradient(x, y, 0, x, y, r * 4);
+  gr.addColorStop(0, `rgba(${rgb},0.9)`); gr.addColorStop(0.25, `rgba(${rgb},0.35)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r * 4, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 7); ctx.fill();
+}
+const stars = Array.from({ length: 140 }, (_, i) => [((i * 9301 + 49297) % 233280) / 233280, ((i * 4096 + 150889) % 714025) / 714025, (i % 7) / 7]);
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bg = ctx.createRadialGradient(W / 2, Hh * 0.35, 0, W / 2, Hh * 0.35, Math.max(W, Hh) * 0.8);
+  bg.addColorStop(0, '#0f0b2a'); bg.addColorStop(0.55, '#06061a'); bg.addColorStop(1, '#03040b');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, Hh);
+  for (const [x, y, b] of stars) { ctx.fillStyle = `rgba(200,210,255,${0.08 + b * 0.25})`; ctx.fillRect(x * W, y * Hh, 1.2, 1.2); }
+  const L = layout();
+  const pa = pos(A, L), pb = pos(B, L);
+  drawTrail(trailA, '94,231,255'); drawTrail(trailB, '167,139,250');
+  for (const [p, c] of [[pa, 'rgba(94,231,255,.55)'], [pb, 'rgba(167,139,250,.6)']]) {
+    ctx.strokeStyle = c; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(L.cx, L.cy); ctx.lineTo(p[0], p[1]); ctx.lineTo(p[2], p[3]); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  glow(pa[0], pa[1], 5, '94,231,255'); glow(pa[2], pa[3], 7, '94,231,255');
+  glow(pb[0], pb[1], 5, '167,139,250'); glow(pb[2], pb[3], 7, '167,139,250');
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#e9ecff'; ctx.beginPath(); ctx.arc(L.cx, L.cy, 3.5, 0, 7); ctx.fill();
+  $('clock').textContent = t.toFixed(1) + ' s';
+  drawGraph();
+}
+function drawGraph() {
+  const w = gcv.width, h = gcv.height, Y0 = -12, Y1 = 1, span = Math.max(30, Math.ceil(t / 10) * 10);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  const px = x => 34 * dpr + (x / span) * (w - 40 * dpr), py = v => h - 14 * dpr - ((Math.log10(Math.max(v, 1e-12)) - Y0) / (Y1 - Y0)) * (h - 20 * dpr);
+  g.font = `${10 * dpr}px ui-sans-serif,system-ui`; g.fillStyle = '#5b6190'; g.strokeStyle = 'rgba(170,180,255,.12)'; g.lineWidth = dpr;
+  for (const [v, lab] of [[1, '1 m'], [1e-3, '1 mm'], [1e-6, '1 µm'], [1e-9, '1 nm'], [1e-12, '1 pm']]) {
+    const y = py(v); g.beginPath(); g.moveTo(px(0), y); g.lineTo(w, y); g.stroke(); g.fillText(lab, 2 * dpr, y + 3 * dpr);
+  }
+  for (let s = 0; s <= span; s += 10) g.fillText(s + ' s', px(s) - 6 * dpr, h - 2 * dpr);
+  g.setLineDash([4 * dpr, 4 * dpr]); g.strokeStyle = 'rgba(255,255,255,.35)';
+  g.beginPath(); g.moveTo(px(0), py(SEE)); g.lineTo(w, py(SEE)); g.stroke(); g.setLineDash([]);
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText('you can see it', w - 78 * dpr, py(SEE) - 4 * dpr);
+  const line = (k, col, lw) => { g.strokeStyle = col; g.lineWidth = lw * dpr; g.beginPath(); hist.forEach((p, i) => { const x = px(p[0]), y = py(p[k]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke(); };
+  line(2, 'rgba(96,165,250,.8)', 1.4); line(1, '#a78bfa', 2);
+  g.fillStyle = '#a78bfa'; g.fillText('gap A to B', px(0) + 4 * dpr, 12 * dpr);
+  g.fillStyle = '#60a5fa'; g.fillText('computer rounding check', px(0) + 70 * dpr, 12 * dpr);
+}
+
+// ---------- simulation loop ----------
+function stepFrame(frameSeconds) {
+  const n = Math.round(frameSeconds / DT);
+  for (let i = 0; i < n; i++) { rk4(A, DT); rk4(B, DT); rk4(H, DT / 2); rk4(H, DT / 2); }
+  t += n * DT;
+  const L = layout(), pa = pos(A, L), pb = pos(B, L);
+  trailA.push([pa[2], pa[3]]); trailB.push([pb[2], pb[3]]);
+  if (trailA.length > TRAIL) { trailA.shift(); trailB.shift(); }
+  const gap = tipGap(A, B), noise = tipGap(A, H);
+  hist.push([t, gap, noise]);
+  if (split === null && gap > SEE) { split = t; if (!document.body.classList.contains('rec')) showSplit(); }
+  if (noiseSplit === null && noise > SEE) noiseSplit = t;
+}
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running && !paused && !window.__manual) stepFrame(dt * speed);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// Deterministic hooks for recording footage frame by frame.
+window.BeyondSense = {
+  step(frames = 1, fps = 60) { window.__manual = true; running = true; for (let i = 0; i < frames; i++) stepFrame(speed / fps); draw(); return t; },
+  reset(nudgeExp = eps) { setEps(nudgeExp); reset(); draw(); },
+  state: () => ({ t, split, noiseSplit, energyDrift: Math.abs((energy(A) - E0) / E0) })
+};
+</script>
+</body>
+</html>
