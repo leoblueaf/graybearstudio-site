@@ -8,7 +8,7 @@ To take it down: set BEYOND_SENSE_DEMO = False.
 import os
 import shutil
 
-BEYOND_SENSE_DEMO = True
+BEYOND_SENSE_DEMO = False
 
 
 def build(page, write, href, accent_css, root):
