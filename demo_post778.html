@@ -39,7 +39,7 @@ a { color: var(--app); }
 .row { display: flex; gap: 0.7rem; align-items: center; flex-wrap: wrap; }
 .ok { color: var(--ok); font-size: 0.95rem; margin: 0; }
 .ok.bad { color: var(--bad); }
-input[type=text], input[type=search], input[type=date], input[type=time], input[type=number], textarea, select {
+input[type=text], input[type=password], input[type=search], input[type=date], input[type=time], input[type=number], textarea, select {
   width: 100%; font: 1rem/1.4 var(--body); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 0.75rem; min-height: 44px; }
 textarea { min-height: 90px; resize: vertical; }
 label.f { display: block; font-weight: 600; font-size: 0.95rem; margin-bottom: 0.25rem; }
@@ -310,6 +310,40 @@ body:not(.bios-page) #bios { display: none; }
   .table td[colspan] { grid-column: 1 / -1; }
   .table td:nth-child(3) .hint { display: none; }
 }
+
+/* flag banner and crests (Dec 2026) */
+.flagbar { position: relative; height: clamp(64px, 10vw, 128px); background: repeating-linear-gradient(to bottom, #B22234 0 calc(100% / 13), #FFFFFF calc(100% / 13) calc(200% / 13)); overflow: hidden; }
+.flagbar .canton { position: absolute; left: 0; top: 0; height: calc(700% / 13); width: auto; aspect-ratio: 0.76 / 0.5385; display: block; }
+.crests { background: var(--surface); border-bottom: 1px solid var(--line); padding: 1.2rem 0 1.4rem; }
+.crests .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(0.8rem, 4vw, 3rem); max-width: 760px; }
+.crest-col { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; text-align: center; }
+.emblem { width: clamp(96px, 20vw, 170px); aspect-ratio: 1; }
+.al-banner { width: 100%; max-width: 300px; aspect-ratio: 4 / 1; }
+.emblem img, .al-banner img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ph { border: 2px dashed var(--line); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem; line-height: 1.3; padding: 0.4rem; text-align: center; }
+.emblem.ph { border-radius: 50%; }
+.crest-name { font: 600 0.95rem/1.25 var(--display); margin: 0; }
+@media (max-width: 720px) { .app:not([data-view="home"]) .flagbar, .app:not([data-view="home"]) .crests { display: none; } .crest-name { font-size: 0.85rem; } .ph { font-size: 0.72rem; } }
+/* sign-in screen */
+#login { position: fixed; inset: 0; z-index: 60; background: var(--paper); overflow-y: auto; }
+#login[hidden] { display: none; }
+#login .flagbar { height: 72px; }
+.login-card { max-width: 440px; margin: 1.6rem auto 2rem; padding: 1.4rem 1.3rem; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.login-card h1 { font-size: 1.7rem; margin-bottom: 0.2rem; }
+.login-card .demo-note { background: var(--paper); border-left: 3px solid var(--gold); padding: 0.55rem 0.7rem; font-size: 0.9rem; margin: 0.9rem 0; }
+.login-card details { margin-top: 1.2rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.who { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.92rem; }
+/* privileges */
+.privs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 0.8rem; margin-top: 1rem; }
+.priv { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0.8rem 0.9rem; }
+.priv h3 { font-size: 1.05rem; display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
+.priv .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.15rem 0.6rem; margin-top: 0.5rem; }
+.priv label { display: flex; gap: 0.45rem; align-items: center; min-height: 36px; font-size: 0.92rem; }
+.priv input { width: 1.1rem; height: 1.1rem; flex: none; }
+.priv .presets { display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap; }
+.edit-row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
+.btn.danger { color: var(--bad); border-color: var(--bad); }
+@media (max-width: 420px) { .priv .boxes { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -319,14 +353,22 @@ body:not(.bios-page) #bios { display: none; }
 <details class="demo-set" id="demo-set"><summary>Demo settings</summary><span class="row" style="gap:0.5rem">
 <label for="org" class="hint" style="font-size:0.9rem">Show titles for</label>
 <select id="org"><option value="legion">American Legion</option><option value="vfw">VFW</option></select>
-<label for="role" class="hint" style="font-size:0.9rem">Viewing as</label>
-<select id="role"><option value="officer">Post officer</option><option value="member">Member</option></select>
+<span class="who">Signed in as <b id="who-name"></b><button type="button" class="link" id="signout">Sign out</button></span>
+<button type="button" class="link" id="post-set" data-perm="admin">Post settings</button>
+<button type="button" class="link" id="bk-save">Save a backup file</button>
+<label class="link" for="bk-load" style="cursor:pointer">Load a backup file</label><input type="file" id="bk-load" accept=".json,application/json" hidden>
 <button type="button" class="link" id="reset">Reset demo</button>
 </span></details>
 </div></div>
 
+
+<div class="flagbar home-only" role="img" aria-label="American flag"><svg class="canton" viewBox="0 0 0.76 0.5385" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect width="0.76" height="0.5385" fill="#3C3B6E"/><path fill="#fff" d="M0.0630,0.0232L0.0699,0.0445L0.0923,0.0445L0.0742,0.0576L0.0811,0.0789L0.0630,0.0658L0.0449,0.0789L0.0518,0.0576L0.0337,0.0445L0.0561,0.0445ZM0.1890,0.0232L0.1959,0.0445L0.2183,0.0445L0.2002,0.0576L0.2071,0.0789L0.1890,0.0658L0.1709,0.0789L0.1778,0.0576L0.1597,0.0445L0.1821,0.0445ZM0.3150,0.0232L0.3219,0.0445L0.3443,0.0445L0.3262,0.0576L0.3331,0.0789L0.3150,0.0658L0.2969,0.0789L0.3038,0.0576L0.2857,0.0445L0.3081,0.0445ZM0.4410,0.0232L0.4479,0.0445L0.4703,0.0445L0.4522,0.0576L0.4591,0.0789L0.4410,0.0658L0.4229,0.0789L0.4298,0.0576L0.4117,0.0445L0.4341,0.0445ZM0.5670,0.0232L0.5739,0.0445L0.5963,0.0445L0.5782,0.0576L0.5851,0.0789L0.5670,0.0658L0.5489,0.0789L0.5558,0.0576L0.5377,0.0445L0.5601,0.0445ZM0.6930,0.0232L0.6999,0.0445L0.7223,0.0445L0.7042,0.0576L0.7111,0.0789L0.6930,0.0658L0.6749,0.0789L0.6818,0.0576L0.6637,0.0445L0.6861,0.0445ZM0.1260,0.0772L0.1329,0.0985L0.1553,0.0985L0.1372,0.1116L0.1441,0.1329L0.1260,0.1198L0.1079,0.1329L0.1148,0.1116L0.0967,0.0985L0.1191,0.0985ZM0.2520,0.0772L0.2589,0.0985L0.2813,0.0985L0.2632,0.1116L0.2701,0.1329L0.2520,0.1198L0.2339,0.1329L0.2408,0.1116L0.2227,0.0985L0.2451,0.0985ZM0.3780,0.0772L0.3849,0.0985L0.4073,0.0985L0.3892,0.1116L0.3961,0.1329L0.3780,0.1198L0.3599,0.1329L0.3668,0.1116L0.3487,0.0985L0.3711,0.0985ZM0.5040,0.0772L0.5109,0.0985L0.5333,0.0985L0.5152,0.1116L0.5221,0.1329L0.5040,0.1198L0.4859,0.1329L0.4928,0.1116L0.4747,0.0985L0.4971,0.0985ZM0.6300,0.0772L0.6369,0.0985L0.6593,0.0985L0.6412,0.1116L0.6481,0.1329L0.6300,0.1198L0.6119,0.1329L0.6188,0.1116L0.6007,0.0985L0.6231,0.0985ZM0.0630,0.1312L0.0699,0.1525L0.0923,0.1525L0.0742,0.1656L0.0811,0.1869L0.0630,0.1738L0.0449,0.1869L0.0518,0.1656L0.0337,0.1525L0.0561,0.1525ZM0.1890,0.1312L0.1959,0.1525L0.2183,0.1525L0.2002,0.1656L0.2071,0.1869L0.1890,0.1738L0.1709,0.1869L0.1778,0.1656L0.1597,0.1525L0.1821,0.1525ZM0.3150,0.1312L0.3219,0.1525L0.3443,0.1525L0.3262,0.1656L0.3331,0.1869L0.3150,0.1738L0.2969,0.1869L0.3038,0.1656L0.2857,0.1525L0.3081,0.1525ZM0.4410,0.1312L0.4479,0.1525L0.4703,0.1525L0.4522,0.1656L0.4591,0.1869L0.4410,0.1738L0.4229,0.1869L0.4298,0.1656L0.4117,0.1525L0.4341,0.1525ZM0.5670,0.1312L0.5739,0.1525L0.5963,0.1525L0.5782,0.1656L0.5851,0.1869L0.5670,0.1738L0.5489,0.1869L0.5558,0.1656L0.5377,0.1525L0.5601,0.1525ZM0.6930,0.1312L0.6999,0.1525L0.7223,0.1525L0.7042,0.1656L0.7111,0.1869L0.6930,0.1738L0.6749,0.1869L0.6818,0.1656L0.6637,0.1525L0.6861,0.1525ZM0.1260,0.1852L0.1329,0.2065L0.1553,0.2065L0.1372,0.2196L0.1441,0.2409L0.1260,0.2278L0.1079,0.2409L0.1148,0.2196L0.0967,0.2065L0.1191,0.2065ZM0.2520,0.1852L0.2589,0.2065L0.2813,0.2065L0.2632,0.2196L0.2701,0.2409L0.2520,0.2278L0.2339,0.2409L0.2408,0.2196L0.2227,0.2065L0.2451,0.2065ZM0.3780,0.1852L0.3849,0.2065L0.4073,0.2065L0.3892,0.2196L0.3961,0.2409L0.3780,0.2278L0.3599,0.2409L0.3668,0.2196L0.3487,0.2065L0.3711,0.2065ZM0.5040,0.1852L0.5109,0.2065L0.5333,0.2065L0.5152,0.2196L0.5221,0.2409L0.5040,0.2278L0.4859,0.2409L0.4928,0.2196L0.4747,0.2065L0.4971,0.2065ZM0.6300,0.1852L0.6369,0.2065L0.6593,0.2065L0.6412,0.2196L0.6481,0.2409L0.6300,0.2278L0.6119,0.2409L0.6188,0.2196L0.6007,0.2065L0.6231,0.2065ZM0.0630,0.2392L0.0699,0.2605L0.0923,0.2605L0.0742,0.2736L0.0811,0.2949L0.0630,0.2818L0.0449,0.2949L0.0518,0.2736L0.0337,0.2605L0.0561,0.2605ZM0.1890,0.2392L0.1959,0.2605L0.2183,0.2605L0.2002,0.2736L0.2071,0.2949L0.1890,0.2818L0.1709,0.2949L0.1778,0.2736L0.1597,0.2605L0.1821,0.2605ZM0.3150,0.2392L0.3219,0.2605L0.3443,0.2605L0.3262,0.2736L0.3331,0.2949L0.3150,0.2818L0.2969,0.2949L0.3038,0.2736L0.2857,0.2605L0.3081,0.2605ZM0.4410,0.2392L0.4479,0.2605L0.4703,0.2605L0.4522,0.2736L0.4591,0.2949L0.4410,0.2818L0.4229,0.2949L0.4298,0.2736L0.4117,0.2605L0.4341,0.2605ZM0.5670,0.2392L0.5739,0.2605L0.5963,0.2605L0.5782,0.2736L0.5851,0.2949L0.5670,0.2818L0.5489,0.2949L0.5558,0.2736L0.5377,0.2605L0.5601,0.2605ZM0.6930,0.2392L0.6999,0.2605L0.7223,0.2605L0.7042,0.2736L0.7111,0.2949L0.6930,0.2818L0.6749,0.2949L0.6818,0.2736L0.6637,0.2605L0.6861,0.2605ZM0.1260,0.2932L0.1329,0.3145L0.1553,0.3145L0.1372,0.3276L0.1441,0.3489L0.1260,0.3358L0.1079,0.3489L0.1148,0.3276L0.0967,0.3145L0.1191,0.3145ZM0.2520,0.2932L0.2589,0.3145L0.2813,0.3145L0.2632,0.3276L0.2701,0.3489L0.2520,0.3358L0.2339,0.3489L0.2408,0.3276L0.2227,0.3145L0.2451,0.3145ZM0.3780,0.2932L0.3849,0.3145L0.4073,0.3145L0.3892,0.3276L0.3961,0.3489L0.3780,0.3358L0.3599,0.3489L0.3668,0.3276L0.3487,0.3145L0.3711,0.3145ZM0.5040,0.2932L0.5109,0.3145L0.5333,0.3145L0.5152,0.3276L0.5221,0.3489L0.5040,0.3358L0.4859,0.3489L0.4928,0.3276L0.4747,0.3145L0.4971,0.3145ZM0.6300,0.2932L0.6369,0.3145L0.6593,0.3145L0.6412,0.3276L0.6481,0.3489L0.6300,0.3358L0.6119,0.3489L0.6188,0.3276L0.6007,0.3145L0.6231,0.3145ZM0.0630,0.3472L0.0699,0.3685L0.0923,0.3685L0.0742,0.3816L0.0811,0.4029L0.0630,0.3898L0.0449,0.4029L0.0518,0.3816L0.0337,0.3685L0.0561,0.3685ZM0.1890,0.3472L0.1959,0.3685L0.2183,0.3685L0.2002,0.3816L0.2071,0.4029L0.1890,0.3898L0.1709,0.4029L0.1778,0.3816L0.1597,0.3685L0.1821,0.3685ZM0.3150,0.3472L0.3219,0.3685L0.3443,0.3685L0.3262,0.3816L0.3331,0.4029L0.3150,0.3898L0.2969,0.4029L0.3038,0.3816L0.2857,0.3685L0.3081,0.3685ZM0.4410,0.3472L0.4479,0.3685L0.4703,0.3685L0.4522,0.3816L0.4591,0.4029L0.4410,0.3898L0.4229,0.4029L0.4298,0.3816L0.4117,0.3685L0.4341,0.3685ZM0.5670,0.3472L0.5739,0.3685L0.5963,0.3685L0.5782,0.3816L0.5851,0.4029L0.5670,0.3898L0.5489,0.4029L0.5558,0.3816L0.5377,0.3685L0.5601,0.3685ZM0.6930,0.3472L0.6999,0.3685L0.7223,0.3685L0.7042,0.3816L0.7111,0.4029L0.6930,0.3898L0.6749,0.4029L0.6818,0.3816L0.6637,0.3685L0.6861,0.3685ZM0.1260,0.4012L0.1329,0.4225L0.1553,0.4225L0.1372,0.4356L0.1441,0.4569L0.1260,0.4438L0.1079,0.4569L0.1148,0.4356L0.0967,0.4225L0.1191,0.4225ZM0.2520,0.4012L0.2589,0.4225L0.2813,0.4225L0.2632,0.4356L0.2701,0.4569L0.2520,0.4438L0.2339,0.4569L0.2408,0.4356L0.2227,0.4225L0.2451,0.4225ZM0.3780,0.4012L0.3849,0.4225L0.4073,0.4225L0.3892,0.4356L0.3961,0.4569L0.3780,0.4438L0.3599,0.4569L0.3668,0.4356L0.3487,0.4225L0.3711,0.4225ZM0.5040,0.4012L0.5109,0.4225L0.5333,0.4225L0.5152,0.4356L0.5221,0.4569L0.5040,0.4438L0.4859,0.4569L0.4928,0.4356L0.4747,0.4225L0.4971,0.4225ZM0.6300,0.4012L0.6369,0.4225L0.6593,0.4225L0.6412,0.4356L0.6481,0.4569L0.6300,0.4438L0.6119,0.4569L0.6188,0.4356L0.6007,0.4225L0.6231,0.4225ZM0.0630,0.4552L0.0699,0.4765L0.0923,0.4765L0.0742,0.4896L0.0811,0.5109L0.0630,0.4978L0.0449,0.5109L0.0518,0.4896L0.0337,0.4765L0.0561,0.4765ZM0.1890,0.4552L0.1959,0.4765L0.2183,0.4765L0.2002,0.4896L0.2071,0.5109L0.1890,0.4978L0.1709,0.5109L0.1778,0.4896L0.1597,0.4765L0.1821,0.4765ZM0.3150,0.4552L0.3219,0.4765L0.3443,0.4765L0.3262,0.4896L0.3331,0.5109L0.3150,0.4978L0.2969,0.5109L0.3038,0.4896L0.2857,0.4765L0.3081,0.4765ZM0.4410,0.4552L0.4479,0.4765L0.4703,0.4765L0.4522,0.4896L0.4591,0.5109L0.4410,0.4978L0.4229,0.5109L0.4298,0.4896L0.4117,0.4765L0.4341,0.4765ZM0.5670,0.4552L0.5739,0.4765L0.5963,0.4765L0.5782,0.4896L0.5851,0.5109L0.5670,0.4978L0.5489,0.5109L0.5558,0.4896L0.5377,0.4765L0.5601,0.4765ZM0.6930,0.4552L0.6999,0.4765L0.7223,0.4765L0.7042,0.4896L0.7111,0.5109L0.6930,0.4978L0.6749,0.5109L0.6818,0.4896L0.6637,0.4765L0.6861,0.4765Z"/></svg></div>
+<section class="crests home-only" aria-label="Post emblems"><div class="wrap">
+<div class="crest-col"><div class="emblem ph" id="em-al">American Legion emblem goes here</div><div class="al-banner ph" id="em-alb1">American Legion banner goes here</div><p class="crest-name">The American Legion</p></div>
+<div class="crest-col"><div class="emblem ph" id="em-sal">Sons of The American Legion emblem goes here</div><div class="al-banner ph" id="em-alb2">American Legion banner goes here</div><p class="crest-name">Sons of The American Legion</p></div>
+</div></section>
 <nav class="subnav" aria-label="Sections"><div class="wrap">
-<a href="#meetings">Meetings</a><a href="#events">Events</a><a href="#board">Message board</a><a href="#members">Members</a><a href="#/bios">Member bios</a><a href="#attendance">Attendance</a><a href="#minutes">Minutes</a>
+<a href="#meetings">Meetings</a><a href="#events">Events</a><a href="#board">Message board</a><a href="#members">Members</a><a href="#/bios">Member bios</a><a href="#attendance">Attendance</a><a href="#minutes">Minutes</a><a href="#privs" data-perm="admin">Privileges</a>
 </div></nav>
 <div class="back"><div class="wrap"><button type="button" id="home-btn">&larr; Home</button><span id="where"></span></div></div>
 
@@ -343,6 +385,7 @@ body:not(.bios-page) #bios { display: none; }
 <a class="tile" href="#/members"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><b>Members<small>Roster and dues</small></b></a>
 <a class="tile" href="#/attendance"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span><b>Attendance<small>Who came, quorum</small></b></a>
 <a class="tile" href="#/minutes"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/></svg></span><b>Minutes<small>Record or upload</small></b></a>
+<a class="tile" href="#/privs" data-perm="admin"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6zM9 12l2 2 4-4"/></svg></span><b>Privileges<small>Who can see and change what</small></b></a>
 </nav>
 </div>
 <div class="home-side">
@@ -354,7 +397,7 @@ body:not(.bios-page) #bios { display: none; }
 </div>
 <div class="stats" aria-label="Post at a glance">
 <div class="stat"><b id="s-members">0</b><span>members</span></div>
-<div class="stat"><b id="s-dues">0%</b><span>dues paid</span></div>
+<div class="stat" data-perm="duesView"><b id="s-dues">0%</b><span>dues paid</span></div>
 <div class="stat"><b id="s-events">0</b><span>events ahead</span></div>
 </div>
 </div>
@@ -364,6 +407,7 @@ body:not(.bios-page) #bios { display: none; }
 <section class="section" id="meetings" data-screen="meetings"><div class="wrap">
 <h2>Meetings</h2>
 <p class="lead">Regular post meetings, plus officer and special meetings. The adjutant keeps this current.</p>
+<div class="row" data-perm="admin" style="margin:-0.4rem 0 0.9rem"><button type="button" class="btn small ghost" id="sched-edit">Edit schedule and location</button></div>
 <div class="two">
 <div>
 <div class="card next" style="margin-bottom:1rem">
@@ -373,7 +417,7 @@ body:not(.bios-page) #bios { display: none; }
 </div>
 <div class="mlist" id="meeting-list"></div>
 </div>
-<div class="officer-only" data-officer>
+<div class="officer-only" data-perm="meetings">
 <h3>Add a meeting</h3>
 <form class="form" id="meet-form" novalidate style="margin-top:0.7rem">
 <div><label class="f" for="mt-kind">Type</label><select id="mt-kind"><option>Regular post meeting</option><option>Officers' meeting</option><option>Special meeting</option><option>Joint meeting with Auxiliary</option></select></div>
@@ -431,7 +475,7 @@ body:not(.bios-page) #bios { display: none; }
 <div class="cal-day" id="cal-day" aria-live="polite"></div>
 </div>
 <p class="hint" id="me-line" style="margin:-0.3rem 0 1rem"></p>
-<details class="composer" data-officer><summary>Add an event</summary>
+<details class="composer" data-perm="events"><summary>Add an event</summary>
 <form class="form" id="ev-form" novalidate style="margin-top:0.8rem">
 <div><label class="f" for="ev-title">Event</label><input type="text" id="ev-title" maxlength="80" placeholder="Pancake breakfast"></div>
 <div class="pair"><div><label class="f" for="ev-kind">Kind</label><select id="ev-kind"><option>Ceremony</option><option>Fundraiser</option><option>Community</option><option>Miscellaneous</option></select></div>
@@ -458,7 +502,7 @@ body:not(.bios-page) #bios { display: none; }
 <div><label class="f" for="bd-title">Subject</label><input type="text" id="bd-title" maxlength="90" placeholder="Flags for the cemetery on Saturday"></div>
 <div><label class="f" for="bd-body">Message</label><textarea id="bd-body" maxlength="800"></textarea></div>
 <div class="pair"><div><label class="f" for="bd-kind">Kind</label><select id="bd-kind"><option>General</option><option>Announcement</option><option>Sick call</option></select></div>
-<div data-officer><label class="f">&nbsp;</label><label class="row" style="min-height:44px"><input type="checkbox" id="bd-pin" style="width:1.1rem;height:1.1rem"> Pin to the top</label></div></div>
+<div data-perm="board"><label class="f">&nbsp;</label><label class="row" style="min-height:44px"><input type="checkbox" id="bd-pin" style="width:1.1rem;height:1.1rem"> Pin to the top</label></div></div>
 <div class="row"><button class="btn" type="submit">Post</button><p class="ok" id="bd-ok" role="status"></p></div>
 </form></details>
 <div class="posts" id="bd-list"></div>
@@ -467,7 +511,7 @@ body:not(.bios-page) #bios { display: none; }
 <!-- MEMBERS -->
 <section class="section" id="members" data-screen="members"><div class="wrap">
 <h2>Members</h2>
-<p class="lead" id="mem-lead">The post roster. Dues show Yes when this year's dues are paid. Only officers can change dues status.</p>
+<p class="lead" id="mem-lead">The post roster. Dues show Yes when this year's dues are paid. Who can see and change dues is set on the Privileges page.</p>
 <div class="toolbar">
 <input type="search" id="mem-q" placeholder="Search name or branch" aria-label="Search members">
 <div class="chips" role="group" aria-label="Filter by dues" id="mem-chips" style="margin:0">
@@ -478,12 +522,12 @@ body:not(.bios-page) #bios { display: none; }
 </div>
 </div>
 <table class="table" aria-label="Members">
-<thead><tr><th>Name</th><th>Service</th><th>Position</th><th id="dues-h">2027 dues current?</th><th class="act" data-officer></th></tr></thead>
+<thead><tr><th>Name</th><th>Service</th><th>Position</th><th id="dues-h" data-perm="duesView">2027 dues current?</th><th class="act" data-perm="duesEdit|members"></th></tr></thead>
 <tbody id="mem-list"></tbody>
 </table>
 <p class="hint" id="mem-count" style="margin-top:0.6rem"></p>
 <a class="bios-btn" href="#/bios"><span class="bios-faces" id="bios-faces" aria-hidden="true"></span><span><b>Member bios</b><small>Photos and the stories behind the names</small></span><span class="arrow" aria-hidden="true">&rsaquo;</span></a>
-<details class="composer" data-officer style="margin-top:1rem"><summary>Add a member</summary>
+<details class="composer" data-perm="members" style="margin-top:1rem"><summary>Add a member</summary>
 <form class="form" id="mem-form" novalidate style="margin-top:0.8rem">
 <div class="pair"><div><label class="f" for="mf-name">Name</label><input type="text" id="mf-name" maxlength="60"></div>
 <div><label class="f" for="mf-branch">Service</label><select id="mf-branch"><option>Army</option><option>Navy</option><option>Air Force</option><option>Marine Corps</option><option>Coast Guard</option><option>Space Force</option></select></div></div>
@@ -539,7 +583,7 @@ body:not(.bios-page) #bios { display: none; }
 <li>The post approves the minutes; the recording is deleted.</li>
 </ol>
 <div class="two">
-<div class="card" data-officer>
+<div class="card" data-perm="minEdit">
 <h3>Record a meeting</h3>
 <div class="rec" style="margin:0.8rem 0">
 <span class="dot" id="rec-dot" aria-hidden="true"></span><span class="timer" id="rec-time">00:00</span>
@@ -555,7 +599,7 @@ body:not(.bios-page) #bios { display: none; }
 </div>
 </div>
 <div>
-<div class="card" data-officer style="margin-bottom:1rem">
+<div class="card" data-perm="minEdit" style="margin-bottom:1rem">
 <h3>Upload minutes</h3>
 <form class="form" id="up-form" novalidate style="margin-top:0.7rem">
 <div><label class="f" for="up-meet">For the meeting on</label><select id="up-meet"></select></div>
@@ -569,10 +613,37 @@ body:not(.bios-page) #bios { display: none; }
 </div>
 </div></section>
 
-<section class="close home-only"><div class="wrap">
-<p>A prototype for Post 778 to try out before anything is built for real. In the real version members sign in, the roster and dues are visible only to members, and only officers can change dues, meetings, events and minutes. What you type here stays in this browser and "Reset demo" clears it.</p>
+<!-- PRIVILEGES -->
+<section class="section" id="privs" data-screen="privs" data-perm="admin"><div class="wrap">
+<h2>Privileges</h2>
+<p class="lead">Choose what each person can see and change. Officers start with everything; members start with reading minutes. Changes take effect right away.</p>
+<div class="toolbar"><input type="search" id="pv-q" placeholder="Find a name" aria-label="Find a name"></div>
+<div class="privs" id="pv-list"></div>
 </div></section>
 
+<section class="close home-only"><div class="wrap">
+<p>A preview for Post 778 to try out before the live site is built. Everything you type here is saved in this browser on this device only, so other people won't see your changes yet. Use "Save a backup file" in Demo settings to keep a copy; that file can be loaded into the live site later so nothing has to be typed twice. Any password works on the sign-in screen in this preview.</p>
+</div></section>
+
+<div id="login" hidden>
+<div class="flagbar" role="img" aria-label="American flag"><svg class="canton" viewBox="0 0 0.76 0.5385" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect width="0.76" height="0.5385" fill="#3C3B6E"/><path fill="#fff" d="M0.0630,0.0232L0.0699,0.0445L0.0923,0.0445L0.0742,0.0576L0.0811,0.0789L0.0630,0.0658L0.0449,0.0789L0.0518,0.0576L0.0337,0.0445L0.0561,0.0445ZM0.1890,0.0232L0.1959,0.0445L0.2183,0.0445L0.2002,0.0576L0.2071,0.0789L0.1890,0.0658L0.1709,0.0789L0.1778,0.0576L0.1597,0.0445L0.1821,0.0445ZM0.3150,0.0232L0.3219,0.0445L0.3443,0.0445L0.3262,0.0576L0.3331,0.0789L0.3150,0.0658L0.2969,0.0789L0.3038,0.0576L0.2857,0.0445L0.3081,0.0445ZM0.4410,0.0232L0.4479,0.0445L0.4703,0.0445L0.4522,0.0576L0.4591,0.0789L0.4410,0.0658L0.4229,0.0789L0.4298,0.0576L0.4117,0.0445L0.4341,0.0445ZM0.5670,0.0232L0.5739,0.0445L0.5963,0.0445L0.5782,0.0576L0.5851,0.0789L0.5670,0.0658L0.5489,0.0789L0.5558,0.0576L0.5377,0.0445L0.5601,0.0445ZM0.6930,0.0232L0.6999,0.0445L0.7223,0.0445L0.7042,0.0576L0.7111,0.0789L0.6930,0.0658L0.6749,0.0789L0.6818,0.0576L0.6637,0.0445L0.6861,0.0445ZM0.1260,0.0772L0.1329,0.0985L0.1553,0.0985L0.1372,0.1116L0.1441,0.1329L0.1260,0.1198L0.1079,0.1329L0.1148,0.1116L0.0967,0.0985L0.1191,0.0985ZM0.2520,0.0772L0.2589,0.0985L0.2813,0.0985L0.2632,0.1116L0.2701,0.1329L0.2520,0.1198L0.2339,0.1329L0.2408,0.1116L0.2227,0.0985L0.2451,0.0985ZM0.3780,0.0772L0.3849,0.0985L0.4073,0.0985L0.3892,0.1116L0.3961,0.1329L0.3780,0.1198L0.3599,0.1329L0.3668,0.1116L0.3487,0.0985L0.3711,0.0985ZM0.5040,0.0772L0.5109,0.0985L0.5333,0.0985L0.5152,0.1116L0.5221,0.1329L0.5040,0.1198L0.4859,0.1329L0.4928,0.1116L0.4747,0.0985L0.4971,0.0985ZM0.6300,0.0772L0.6369,0.0985L0.6593,0.0985L0.6412,0.1116L0.6481,0.1329L0.6300,0.1198L0.6119,0.1329L0.6188,0.1116L0.6007,0.0985L0.6231,0.0985ZM0.0630,0.1312L0.0699,0.1525L0.0923,0.1525L0.0742,0.1656L0.0811,0.1869L0.0630,0.1738L0.0449,0.1869L0.0518,0.1656L0.0337,0.1525L0.0561,0.1525ZM0.1890,0.1312L0.1959,0.1525L0.2183,0.1525L0.2002,0.1656L0.2071,0.1869L0.1890,0.1738L0.1709,0.1869L0.1778,0.1656L0.1597,0.1525L0.1821,0.1525ZM0.3150,0.1312L0.3219,0.1525L0.3443,0.1525L0.3262,0.1656L0.3331,0.1869L0.3150,0.1738L0.2969,0.1869L0.3038,0.1656L0.2857,0.1525L0.3081,0.1525ZM0.4410,0.1312L0.4479,0.1525L0.4703,0.1525L0.4522,0.1656L0.4591,0.1869L0.4410,0.1738L0.4229,0.1869L0.4298,0.1656L0.4117,0.1525L0.4341,0.1525ZM0.5670,0.1312L0.5739,0.1525L0.5963,0.1525L0.5782,0.1656L0.5851,0.1869L0.5670,0.1738L0.5489,0.1869L0.5558,0.1656L0.5377,0.1525L0.5601,0.1525ZM0.6930,0.1312L0.6999,0.1525L0.7223,0.1525L0.7042,0.1656L0.7111,0.1869L0.6930,0.1738L0.6749,0.1869L0.6818,0.1656L0.6637,0.1525L0.6861,0.1525ZM0.1260,0.1852L0.1329,0.2065L0.1553,0.2065L0.1372,0.2196L0.1441,0.2409L0.1260,0.2278L0.1079,0.2409L0.1148,0.2196L0.0967,0.2065L0.1191,0.2065ZM0.2520,0.1852L0.2589,0.2065L0.2813,0.2065L0.2632,0.2196L0.2701,0.2409L0.2520,0.2278L0.2339,0.2409L0.2408,0.2196L0.2227,0.2065L0.2451,0.2065ZM0.3780,0.1852L0.3849,0.2065L0.4073,0.2065L0.3892,0.2196L0.3961,0.2409L0.3780,0.2278L0.3599,0.2409L0.3668,0.2196L0.3487,0.2065L0.3711,0.2065ZM0.5040,0.1852L0.5109,0.2065L0.5333,0.2065L0.5152,0.2196L0.5221,0.2409L0.5040,0.2278L0.4859,0.2409L0.4928,0.2196L0.4747,0.2065L0.4971,0.2065ZM0.6300,0.1852L0.6369,0.2065L0.6593,0.2065L0.6412,0.2196L0.6481,0.2409L0.6300,0.2278L0.6119,0.2409L0.6188,0.2196L0.6007,0.2065L0.6231,0.2065ZM0.0630,0.2392L0.0699,0.2605L0.0923,0.2605L0.0742,0.2736L0.0811,0.2949L0.0630,0.2818L0.0449,0.2949L0.0518,0.2736L0.0337,0.2605L0.0561,0.2605ZM0.1890,0.2392L0.1959,0.2605L0.2183,0.2605L0.2002,0.2736L0.2071,0.2949L0.1890,0.2818L0.1709,0.2949L0.1778,0.2736L0.1597,0.2605L0.1821,0.2605ZM0.3150,0.2392L0.3219,0.2605L0.3443,0.2605L0.3262,0.2736L0.3331,0.2949L0.3150,0.2818L0.2969,0.2949L0.3038,0.2736L0.2857,0.2605L0.3081,0.2605ZM0.4410,0.2392L0.4479,0.2605L0.4703,0.2605L0.4522,0.2736L0.4591,0.2949L0.4410,0.2818L0.4229,0.2949L0.4298,0.2736L0.4117,0.2605L0.4341,0.2605ZM0.5670,0.2392L0.5739,0.2605L0.5963,0.2605L0.5782,0.2736L0.5851,0.2949L0.5670,0.2818L0.5489,0.2949L0.5558,0.2736L0.5377,0.2605L0.5601,0.2605ZM0.6930,0.2392L0.6999,0.2605L0.7223,0.2605L0.7042,0.2736L0.7111,0.2949L0.6930,0.2818L0.6749,0.2949L0.6818,0.2736L0.6637,0.2605L0.6861,0.2605ZM0.1260,0.2932L0.1329,0.3145L0.1553,0.3145L0.1372,0.3276L0.1441,0.3489L0.1260,0.3358L0.1079,0.3489L0.1148,0.3276L0.0967,0.3145L0.1191,0.3145ZM0.2520,0.2932L0.2589,0.3145L0.2813,0.3145L0.2632,0.3276L0.2701,0.3489L0.2520,0.3358L0.2339,0.3489L0.2408,0.3276L0.2227,0.3145L0.2451,0.3145ZM0.3780,0.2932L0.3849,0.3145L0.4073,0.3145L0.3892,0.3276L0.3961,0.3489L0.3780,0.3358L0.3599,0.3489L0.3668,0.3276L0.3487,0.3145L0.3711,0.3145ZM0.5040,0.2932L0.5109,0.3145L0.5333,0.3145L0.5152,0.3276L0.5221,0.3489L0.5040,0.3358L0.4859,0.3489L0.4928,0.3276L0.4747,0.3145L0.4971,0.3145ZM0.6300,0.2932L0.6369,0.3145L0.6593,0.3145L0.6412,0.3276L0.6481,0.3489L0.6300,0.3358L0.6119,0.3489L0.6188,0.3276L0.6007,0.3145L0.6231,0.3145ZM0.0630,0.3472L0.0699,0.3685L0.0923,0.3685L0.0742,0.3816L0.0811,0.4029L0.0630,0.3898L0.0449,0.4029L0.0518,0.3816L0.0337,0.3685L0.0561,0.3685ZM0.1890,0.3472L0.1959,0.3685L0.2183,0.3685L0.2002,0.3816L0.2071,0.4029L0.1890,0.3898L0.1709,0.4029L0.1778,0.3816L0.1597,0.3685L0.1821,0.3685ZM0.3150,0.3472L0.3219,0.3685L0.3443,0.3685L0.3262,0.3816L0.3331,0.4029L0.3150,0.3898L0.2969,0.4029L0.3038,0.3816L0.2857,0.3685L0.3081,0.3685ZM0.4410,0.3472L0.4479,0.3685L0.4703,0.3685L0.4522,0.3816L0.4591,0.4029L0.4410,0.3898L0.4229,0.4029L0.4298,0.3816L0.4117,0.3685L0.4341,0.3685ZM0.5670,0.3472L0.5739,0.3685L0.5963,0.3685L0.5782,0.3816L0.5851,0.4029L0.5670,0.3898L0.5489,0.4029L0.5558,0.3816L0.5377,0.3685L0.5601,0.3685ZM0.6930,0.3472L0.6999,0.3685L0.7223,0.3685L0.7042,0.3816L0.7111,0.4029L0.6930,0.3898L0.6749,0.4029L0.6818,0.3816L0.6637,0.3685L0.6861,0.3685ZM0.1260,0.4012L0.1329,0.4225L0.1553,0.4225L0.1372,0.4356L0.1441,0.4569L0.1260,0.4438L0.1079,0.4569L0.1148,0.4356L0.0967,0.4225L0.1191,0.4225ZM0.2520,0.4012L0.2589,0.4225L0.2813,0.4225L0.2632,0.4356L0.2701,0.4569L0.2520,0.4438L0.2339,0.4569L0.2408,0.4356L0.2227,0.4225L0.2451,0.4225ZM0.3780,0.4012L0.3849,0.4225L0.4073,0.4225L0.3892,0.4356L0.3961,0.4569L0.3780,0.4438L0.3599,0.4569L0.3668,0.4356L0.3487,0.4225L0.3711,0.4225ZM0.5040,0.4012L0.5109,0.4225L0.5333,0.4225L0.5152,0.4356L0.5221,0.4569L0.5040,0.4438L0.4859,0.4569L0.4928,0.4356L0.4747,0.4225L0.4971,0.4225ZM0.6300,0.4012L0.6369,0.4225L0.6593,0.4225L0.6412,0.4356L0.6481,0.4569L0.6300,0.4438L0.6119,0.4569L0.6188,0.4356L0.6007,0.4225L0.6231,0.4225ZM0.0630,0.4552L0.0699,0.4765L0.0923,0.4765L0.0742,0.4896L0.0811,0.5109L0.0630,0.4978L0.0449,0.5109L0.0518,0.4896L0.0337,0.4765L0.0561,0.4765ZM0.1890,0.4552L0.1959,0.4765L0.2183,0.4765L0.2002,0.4896L0.2071,0.5109L0.1890,0.4978L0.1709,0.5109L0.1778,0.4896L0.1597,0.4765L0.1821,0.4765ZM0.3150,0.4552L0.3219,0.4765L0.3443,0.4765L0.3262,0.4896L0.3331,0.5109L0.3150,0.4978L0.2969,0.5109L0.3038,0.4896L0.2857,0.4765L0.3081,0.4765ZM0.4410,0.4552L0.4479,0.4765L0.4703,0.4765L0.4522,0.4896L0.4591,0.5109L0.4410,0.4978L0.4229,0.5109L0.4298,0.4896L0.4117,0.4765L0.4341,0.4765ZM0.5670,0.4552L0.5739,0.4765L0.5963,0.4765L0.5782,0.4896L0.5851,0.5109L0.5670,0.4978L0.5489,0.5109L0.5558,0.4896L0.5377,0.4765L0.5601,0.4765ZM0.6930,0.4552L0.6999,0.4765L0.7223,0.4765L0.7042,0.4896L0.7111,0.5109L0.6930,0.4978L0.6749,0.5109L0.6818,0.4896L0.6637,0.4765L0.6861,0.4765Z"/></svg></div>
+<div class="login-card">
+<p class="tag" id="li-org">American Legion</p>
+<h1>Post 778 sign in</h1>
+<p class="hint" style="margin:0">Trenton, Illinois</p>
+<p class="demo-note"><b>Preview:</b> any password works here. Real passwords are set up when the live site is built, so please don't type a password you use anywhere else.</p>
+<form class="form" id="li-form" novalidate>
+<div><label class="f" for="li-who">Your name</label><select id="li-who"></select></div>
+<div><label class="f" for="li-pw">Password</label><input type="password" id="li-pw" autocomplete="off"></div>
+<div class="row"><button class="btn" type="submit">Sign in</button><p class="ok" id="li-ok" role="status"></p></div>
+</form>
+<details><summary>Start a blank post instead</summary>
+<p class="hint">Clears all the sample people and events in this browser so you can enter the post's real information. You become the first officer, with every privilege. Save a backup file first if you want to keep what's here.</p>
+<form class="form" id="li-new" novalidate>
+<div><label class="f" for="li-name">Your name</label><input type="text" id="li-name" maxlength="60"></div>
+<div class="row"><button class="btn ghost" type="submit">Start blank</button><p class="ok" id="li-new-ok" role="status"></p></div>
+</form></details>
+</div></div>
 <div id="pk-wrap" hidden>
 <div class="pk-bar"><b id="pk-title">Print preview</b><span class="row" style="gap:0.5rem"><button type="button" class="btn small" id="pk-print">Print</button><button type="button" class="btn small ghost" id="pk-close">Close</button></span></div>
 <article id="packet"></article>
@@ -673,7 +744,19 @@ body:not(.bios-page) #bios { display: none; }
   };
   if (!S.bios) { S.bios = {}; S.members.forEach(m => { if (BIOS0[m.id]) S.bios[m.id] = { ...BIOS0[m.id] }; }); }
   let T = TITLES[S.org];
-  const isOfficer = () => S.role === "officer";
+  const PERMS = [["duesView", "See dues"], ["duesEdit", "Change dues"], ["members", "Edit the roster"], ["meetings", "Edit meetings"], ["events", "Edit events"], ["attendance", "Take attendance"], ["minView", "Read minutes"], ["minEdit", "Write and edit minutes"], ["bios", "Edit bios and photos"], ["board", "Pin and remove posts"], ["admin", "Privileges and post settings"]];
+  const allP = v => Object.fromEntries(PERMS.map(([k]) => [k, v]));
+  const MEMBER_P = { ...allP(false), minView: true };
+  const defaultPrivs = m => m.pos ? { ...allP(true), admin: m.pos === "cmdr" || m.pos === "adj" } : { ...MEMBER_P };
+  function migrate() {
+    if (!S.privs) { S.privs = {}; S.members.forEach(m => { S.privs[m.id] = defaultPrivs(m); }); }
+    S.members.forEach(m => { if (!S.privs[m.id]) S.privs[m.id] = defaultPrivs(m); });
+    if (!S.post) S.post = { sched: "Second Tuesday of each month, 7:00 PM", where: "Post home, Trenton (sample address)" };
+    if (!S.members.some(m => m.id === S.me)) { S.me = S.members[0] ? S.members[0].id : 0; }
+  }
+  migrate();
+  const can = p => p.split("|").some(k => (S.privs[S.me] || {})[k]);
+  const isOfficer = () => can("board");
   const posName = p => p ? T[p] : "";
   const memberName = id => (S.members.find(m => m.id === id) || {}).n || "Someone";
   const byLine = b => b.startsWith("officer:") ? T[b.slice(8)] : b;
@@ -701,9 +784,11 @@ body:not(.bios-page) #bios { display: none; }
   function renderMeetings() {
     const all = S.meetings.slice().sort((a, b) => a.d.localeCompare(b.d));
     const up = all.filter(m => parse(m.d) >= today), past = all.filter(m => parse(m.d) < today).reverse().slice(0, 3);
-    const item = m => { const d = parse(m.d); return `<div class="mitem"><div class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-US", { month: "short" })}</span></div><div><b>${esc(m.k)}</b><p class="hint">${esc(fmtDay(m.d))}, ${esc(fmtTime(m.t))}. ${esc(m.w)}.</p>${m.note ? `<p class="hint" style="color:var(--ink)">${esc(m.note)}</p>` : ""}</div></div>`; };
+    const item = m => { const d = parse(m.d); return `<div class="mitem"><div class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-US", { month: "short" })}</span></div><div><b>${esc(m.k)}</b><p class="hint">${esc(fmtDay(m.d))}, ${esc(fmtTime(m.t))}. ${esc(m.w)}.</p>${m.note ? `<p class="hint" style="color:var(--ink)">${esc(m.note)}</p>` : ""}${can("meetings") ? `<div class="edit-row"><button type="button" class="btn small ghost" data-mted="${m.id}">Edit</button></div>` : ""}</div></div>`; };
     $("meeting-list").innerHTML = `<h3 style="margin:0.2rem 0 0.4rem">Coming up</h3>` + (up.map(item).join("") || `<p class="hint">Nothing scheduled.</p>`) +
       `<h3 style="margin:1.2rem 0 0.4rem">Recent</h3>` + past.map(item).join("");
+    $("meeting-list").querySelectorAll("[data-mted]").forEach(b => b.onclick = () => editMeeting(+b.dataset.mted));
+    $("sched-line").textContent = S.post.sched; $("sched-where").textContent = S.post.where;
   }
   $("meet-form").addEventListener("submit", e => {
     e.preventDefault(); const ok = $("mt-ok");
@@ -780,7 +865,7 @@ body:not(.bios-page) #bios { display: none; }
       }).join("");
       const need = e.shifts.reduce((a, s) => a + s[1], 0), have = e.shifts.reduce((a, s) => a + Math.min(s[1], s[2].length), 0);
       return `<article class="card event"${done ? ' style="opacity:0.72"' : ""}><span class="tag">${esc(e.k)}${done ? " · done" : ""}</span><h3>${esc(e.t)}</h3>
-        <p class="when">${esc(fmtDay(e.d))}, ${esc(e.time)}</p><p class="hint">${esc(e.w)}. ${have} of ${need} spots filled.</p><div class="shifts">${shifts}</div></article>`;
+        <p class="when">${esc(fmtDay(e.d))}, ${esc(e.time)}</p><p class="hint">${esc(e.w)}. ${have} of ${need} spots filled.</p>${can("events") ? `<div class="edit-row"><button type="button" class="btn small ghost" data-eved="${e.id}">Edit event</button></div>` : ""}<div class="shifts">${shifts}</div></article>`;
     };
     $("ev-list").innerHTML = up.map(card).join("") + past.map(card).join("") || `<p class="hint">No events of this kind.</p>`;
     $("ev-list").querySelectorAll("[data-ev]").forEach(b => b.onclick = () => {
@@ -788,6 +873,7 @@ body:not(.bios-page) #bios { display: none; }
       const i = ids.indexOf(S.me); if (i >= 0) ids.splice(i, 1); else ids.push(S.me);
       save(); renderEvents(); renderHome();
     });
+    $("ev-list").querySelectorAll("[data-eved]").forEach(b => b.onclick = () => editEvent(+b.dataset.eved));
   }
   document.querySelectorAll("#ev-chips .chip").forEach(b => b.onclick = () => { evK = b.dataset.k; document.querySelectorAll("#ev-chips .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderEvents(); });
   $("ev-form").addEventListener("submit", e => {
@@ -804,17 +890,21 @@ body:not(.bios-page) #bios { display: none; }
     const list = S.posts.filter(p => bdK === "all" || p.k === bdK).sort((a, b) => ((b.pin ? 1 : 0) - (a.pin ? 1 : 0)) || b.d.localeCompare(a.d) || b.id - a.id);
     $("bd-list").innerHTML = list.map(p => `<article class="post${p.pin ? " pinned" : ""}"><p class="meta">${p.pin ? "Pinned · " : ""}${esc(p.k)} · ${esc(byLine(p.by))} · ${esc(fmtShort(p.d))}</p><h3>${esc(p.t)}</h3><p class="x">${esc(p.x)}</p>
       ${p.r.map(([n, x]) => `<div class="reply"><b>${esc(n)}:</b> ${esc(x)}</div>`).join("")}
+      ${can("board") || p.by === memberName(S.me) ? `<div class="edit-row">${p.by === memberName(S.me) ? `<button type="button" class="btn small ghost" data-ped="${p.id}">Edit</button>` : ""}${can("board") ? `<button type="button" class="btn small ghost" data-ppin="${p.id}">${p.pin ? "Unpin" : "Pin"}</button>` : ""}<button type="button" class="btn small ghost danger" data-pdel="${p.id}">Remove</button></div>` : ""}
       <form class="row reply-f" data-p="${p.id}" style="margin-top:0.7rem"><input type="text" placeholder="Reply" aria-label="Reply" style="flex:1 1 12rem"><button class="btn small ghost" type="submit">Reply</button></form></article>`).join("") || `<p class="hint">Nothing here yet.</p>`;
     $("bd-list").querySelectorAll(".reply-f").forEach(f => f.onsubmit = e => {
       e.preventDefault(); const v = f.querySelector("input").value.trim(); if (!v) return;
       S.posts.find(p => p.id === +f.dataset.p).r.push([memberName(S.me), v]); save(); renderBoard();
     });
+    $("bd-list").querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { if (!confirmIt("Remove this post?")) return; S.posts = S.posts.filter(p => p.id !== +b.dataset.pdel); save(); renderBoard(); });
+    $("bd-list").querySelectorAll("[data-ppin]").forEach(b => b.onclick = () => { const p = S.posts.find(x => x.id === +b.dataset.ppin); p.pin = !p.pin; save(); renderBoard(); });
+    $("bd-list").querySelectorAll("[data-ped]").forEach(b => b.onclick = () => editPost(+b.dataset.ped));
   }
   document.querySelectorAll("#bd-chips .chip").forEach(b => b.onclick = () => { bdK = b.dataset.k; document.querySelectorAll("#bd-chips .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderBoard(); });
   $("bd-form").addEventListener("submit", e => {
     e.preventDefault(); const ok = $("bd-ok"), t = $("bd-title").value.trim(), x = $("bd-body").value.trim();
     if (t.length < 3 || x.length < 3) { ok.className = "ok bad"; ok.textContent = "Add a subject and a message."; return; }
-    S.posts.push({ id: Date.now(), k: $("bd-kind").value, t, x, by: isOfficer() && $("bd-kind").value === "Announcement" ? "officer:adj" : memberName(S.me), d: iso(today), pin: isOfficer() && $("bd-pin").checked, r: [] });
+    S.posts.push({ id: Date.now(), k: $("bd-kind").value, t, x, by: memberName(S.me), d: iso(today), pin: can("board") && $("bd-pin").checked, r: [] });
     save(); renderBoard(); $("bd-form").reset(); ok.className = "ok"; ok.textContent = "Posted.";
   });
 
@@ -829,14 +919,15 @@ body:not(.bios-page) #bios { display: none; }
       (memK === "all" || (memK === "yes" && m.d !== "no") || (memK === "no" && m.d === "no") || (memK === "off" && m.pos)))
       .sort((a, b) => rank(a) - rank(b) || a.n.split(" ").pop().localeCompare(b.n.split(" ").pop()));
     $("mem-list").innerHTML = list.map(m => `<tr><td><b>${esc(m.n)}</b>${m.id === S.me ? " <small>(you)</small>" : ""}</td><td>${esc(m.b)}<small>${esc(m.e)}</small></td>
-      <td>${m.pos ? `<span class="pill off">${esc(posName(m.pos))}</span>` : `<span class="hint">Member</span>`}</td><td>${duesPill(m.d)}</td>
-      <td class="act" data-officer>${m.d === "life" ? "" : `<button type="button" class="btn small ghost" data-dues="${m.id}">Mark ${m.d === "yes" ? "not paid" : "paid"}</button>`}</td></tr>`).join("") ||
+      <td>${m.pos ? `<span class="pill off">${esc(posName(m.pos))}</span>` : `<span class="hint">Member</span>`}</td><td data-perm="duesView">${duesPill(m.d)}</td>
+      <td class="act" data-perm="duesEdit|members">${m.d === "life" || !can("duesEdit") ? "" : `<button type="button" class="btn small ghost" data-dues="${m.id}">Mark ${m.d === "yes" ? "not paid" : "paid"}</button>`}${can("members") ? ` <button type="button" class="btn small ghost" data-medit="${m.id}">Edit</button>` : ""}</td></tr>`).join("") ||
       `<tr><td colspan="5" class="hint">No one matches.</td></tr>`;
     const cur = S.members.filter(m => m.d !== "no").length;
     $("mem-count").textContent = `${S.members.length} members. ${cur} current on ${duesYear} dues, ${S.members.length - cur} not yet. Showing ${list.length}.`;
     $("mem-list").querySelectorAll("[data-dues]").forEach(b => b.onclick = () => {
       const m = S.members.find(x => x.id === +b.dataset.dues); m.d = m.d === "yes" ? "no" : "yes"; save(); renderMembers(); renderHome(); applyRole();
     });
+    $("mem-list").querySelectorAll("[data-medit]").forEach(b => b.onclick = () => editMember(+b.dataset.medit));
     applyRole();
   }
   $("mem-q").oninput = renderMembers;
@@ -844,7 +935,7 @@ body:not(.bios-page) #bios { display: none; }
   $("mem-form").addEventListener("submit", e => {
     e.preventDefault(); const ok = $("mf-ok"), n = $("mf-name").value.trim();
     if (n.length < 3) { ok.className = "ok bad"; ok.textContent = "Add a name."; return; }
-    S.members.push({ id: Math.max(...S.members.map(m => m.id)) + 1, n, b: $("mf-branch").value, e: $("mf-era").value.trim(), pos: "", d: $("mf-dues").value });
+    const nid = Math.max(0, ...S.members.map(m => m.id)) + 1; S.members.push({ id: nid, n, b: $("mf-branch").value, e: $("mf-era").value.trim(), pos: "", d: $("mf-dues").value }); S.privs[nid] = { ...MEMBER_P };
     save(); renderAll(); $("mem-form").reset(); ok.className = "ok"; ok.textContent = "Added to the roster.";
   });
 
@@ -862,7 +953,7 @@ body:not(.bios-page) #bios { display: none; }
     $("at-q").value = S.quorum;
     const mid = +$("at-meet").value, here = S.att[mid] || [], q = $("at-search").value.trim().toLowerCase();
     $("at-list").innerHTML = S.members.filter(m => !q || m.n.toLowerCase().includes(q)).sort((a, b) => a.n.split(" ").pop().localeCompare(b.n.split(" ").pop()))
-      .map(m => `<label><input type="checkbox" data-m="${m.id}" ${here.includes(m.id) ? "checked" : ""} ${isOfficer() ? "" : "disabled"}> ${esc(m.n)}</label>`).join("");
+      .map(m => `<label><input type="checkbox" data-m="${m.id}" ${here.includes(m.id) ? "checked" : ""} ${can("attendance") ? "" : "disabled"}> ${esc(m.n)}</label>`).join("");
     const met = here.length >= S.quorum;
     $("at-count").className = "quorum " + (met ? "met" : "not");
     $("at-count").textContent = `${here.length} present. ${met ? "Quorum met." : `Quorum is ${S.quorum}; need ${S.quorum - here.length} more.`}`;
@@ -920,11 +1011,12 @@ body:not(.bios-page) #bios { display: none; }
   });
   function renderMinutes() {
     meetingOptions($("up-meet"), true);
+    if (!can("minView") && !can("minEdit")) { $("min-list").innerHTML = `<p class="hint">You don't have access to the minutes. An officer can give you access on the Privileges page.</p>`; return; }
     const list = S.minutes.slice().sort((a, b) => { const ma = S.meetings.find(m => m.id === a.mid), mb = S.meetings.find(m => m.id === b.mid); return (mb ? mb.d : "").localeCompare(ma ? ma.d : "") || b.id - a.id; });
     $("min-list").innerHTML = list.map(x => { const m = S.meetings.find(mm => mm.id === x.mid);
       return `<div class="min"><span><b>${m ? esc(fmtShort(m.d)) : "Meeting"}</b> <span class="hint">${esc(x.how)}${x.file ? ": " + esc(x.file) : ""}</span></span>
       <span class="row" style="gap:0.5rem">${x.st === "approved" ? '<span class="pill yes">Approved</span>' : '<span class="pill life">Draft</span>'}
-      <button type="button" class="btn small ghost" data-open="${x.id}">Open</button>${x.st === "draft" && isOfficer() ? `<button type="button" class="btn small" data-ap="${x.id}">Mark approved</button>` : ""}</span></div>`; }).join("") || `<p class="hint">No minutes yet.</p>`;
+      <button type="button" class="btn small ghost" data-open="${x.id}">Open</button>${x.st === "draft" && can("minEdit") ? `<button type="button" class="btn small" data-ap="${x.id}">Mark approved</button>` : ""}${can("minEdit") ? `<button type="button" class="btn small ghost" data-med="${x.id}">Edit</button>` : ""}</span></div>`; }).join("") || `<p class="hint">No minutes yet.</p>`;
     $("min-list").querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
       const x = S.minutes.find(y => y.id === +b.dataset.open), m = S.meetings.find(mm => mm.id === x.mid);
       if (x.text) dialog(`Minutes, ${m ? fmtDay(m.d) : ""}`, `<p class="hint">${x.st === "approved" ? "Approved by the post." : "Draft. Not official until approved."}</p><div class="draft" style="min-height:0">${esc(x.text)}</div>`);
@@ -932,14 +1024,14 @@ body:not(.bios-page) #bios { display: none; }
       else dialog("Uploaded minutes", `<p>${esc(x.file)}</p><p class="hint">In the real version the file opens here. In this prototype, sample uploads have no file behind them.</p>`);
     });
     $("min-list").querySelectorAll("[data-ap]").forEach(b => b.onclick = () => { S.minutes.find(y => y.id === +b.dataset.ap).st = "approved"; save(); renderMinutes(); });
+    $("min-list").querySelectorAll("[data-med]").forEach(b => b.onclick = () => editMinutes(+b.dataset.med));
   }
 
   // ---- organization and role switches
-  function applyRole() { document.querySelectorAll("[data-officer]").forEach(el => el.hidden = !isOfficer()); }
-  $("org").value = S.org; $("role").value = S.role;
+  function applyRole() { document.querySelectorAll("[data-perm]").forEach(el => el.hidden = !can(el.dataset.perm)); $("who-name").textContent = memberName(S.me); }
+  $("org").value = S.org;
   $("org").onchange = () => { S.org = $("org").value; T = TITLES[S.org]; save(); renderAll(); };
-  $("role").onchange = () => { S.role = $("role").value; save(); renderAll(); };
-  $("reset").onclick = () => { try { localStorage.removeItem(KEY); } catch { } S = seed(); T = TITLES[S.org]; $("org").value = S.org; $("role").value = S.role; $("draft-box").hidden = true; $("rec-audio").hidden = true; renderAll(); };
+  $("reset").onclick = () => { try { localStorage.removeItem(KEY); } catch { } S = seed(); migrate(); S.session = false; T = TITLES[S.org]; $("org").value = S.org; showLogin(); $("draft-box").hidden = true; $("rec-audio").hidden = true; renderAll(); };
 
   // ---- meeting packet: agenda + last minutes + post numbers, printable
   const ORDER = o => o === "legion"
@@ -1035,12 +1127,12 @@ body:not(.bios-page) #bios { display: none; }
   }
   $("bio-q").oninput = renderBios;
   function showBio(id) {
-    const m = S.members.find(x => x.id === id), b = S.bios[id] || {}, canEdit = isOfficer() || id === S.me;
+    const m = S.members.find(x => x.id === id), b = S.bios[id] || {}, canEdit = can("bios") || id === S.me;
     const fact = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : "";
     dialog(m.n, `<div class="bio-full">${avatar(m)}<div><p style="margin:0"><b>${esc(m.b)}</b>${m.e ? " · " + esc(m.e) : ""}</p>${m.pos ? `<span class="pill off" style="margin-top:0.35rem">${esc(posName(m.pos))}</span>` : ""}</div></div>
       <dl class="facts">${fact("Served", b.yrs)}${fact("Rank", b.rank)}${fact("Where", b.where)}${fact("Hometown", b.town)}${fact("Member since", b.since)}</dl>
       <p style="margin:0">${b.bio ? esc(b.bio) : '<span class="hint">No bio yet.</span>'}</p>
-      ${canEdit ? `<div class="row"><button type="button" class="btn small ghost" id="bio-edit">${id === S.me ? "Edit my bio" : "Edit bio (officer)"}</button></div>` : ""}`);
+      ${canEdit ? `<div class="row"><button type="button" class="btn small ghost" id="bio-edit">${id === S.me ? "Edit my bio" : "Edit bio"}</button></div>` : ""}`);
     if (canEdit) $("bio-edit").onclick = () => editBio(id);
   }
   function editBio(id) {
@@ -1067,10 +1159,103 @@ body:not(.bios-page) #bios { display: none; }
   }
   $("bio-mine").onclick = () => editBio(S.me);
 
-  function renderAll() { renderHome(); renderMeetings(); renderEvents(); renderBoard(); renderMembers(); renderAttendance(); renderMinutes(); packetMeetings(); renderBios(); applyRole(); }
+
+  // ---- editing dialogs (Dec 2026)
+  const confirmIt = msg => window.confirm(msg);
+  const fld = (id, label, val, type = "text", ph = "") => `<div><label class="f" for="${id}">${label}</label><input type="${type}" id="${id}" value="${esc(val ?? "")}" placeholder="${esc(ph)}"></div>`;
+  const sel = (id, label, opts, val) => `<div><label class="f" for="${id}">${label}</label><select id="${id}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(val) ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`;
+  const saveRow = (del) => `<div class="row" style="justify-content:space-between"><button class="btn" type="submit">Save</button>${del ? `<button type="button" class="btn ghost danger" id="ed-del">Delete</button>` : ""}</div>`;
+  function editMeeting(id) {
+    const m = S.meetings.find(x => x.id === id); if (!m) return;
+    const kinds = ["Regular post meeting", "Officers' meeting", "Special meeting", "Joint meeting with Auxiliary"].map(k => [k, k]);
+    dialog("Edit meeting", `<form class="form" id="ed-f" novalidate>${sel("ed-k", "Type", kinds, m.k)}<div class="pair">${fld("ed-d", "Date", m.d, "date")}${fld("ed-t", "Time", m.t, "time")}</div>${fld("ed-w", "Location", m.w)}${fld("ed-n", "Note", m.note)}${saveRow(true)}</form>`);
+    $("ed-f").onsubmit = e => { e.preventDefault(); if (!$("ed-d").value) return; Object.assign(m, { k: $("ed-k").value, d: $("ed-d").value, t: $("ed-t").value || "19:00", w: $("ed-w").value.trim(), note: $("ed-n").value.trim() }); save(); $("dlg").close(); renderAll(); };
+    $("ed-del").onclick = () => { if (!confirmIt("Delete this meeting?")) return; S.meetings = S.meetings.filter(x => x.id !== id); delete S.att[id]; save(); $("dlg").close(); renderAll(); };
+  }
+  function editEvent(id) {
+    const ev = S.events.find(x => x.id === id); if (!ev) return;
+    const kinds = ["Ceremony", "Fundraiser", "Community", "Miscellaneous"].map(k => [k, k]);
+    dialog("Edit event", `<form class="form" id="ed-f" novalidate>${fld("ed-t", "Event", ev.t)}<div class="pair">${sel("ed-k", "Kind", kinds, ev.k)}${fld("ed-d", "Date", ev.d, "date")}</div><div class="pair">${fld("ed-tm", "Time", ev.time)}${fld("ed-w", "Where", ev.w)}</div>
+      <div><label class="f" for="ed-s">Jobs that need people (one per line: job, how many). People already signed up stay on a job if you keep its name.</label><textarea id="ed-s">${esc(ev.shifts.map(s => `${s[0]}, ${s[1]}`).join("\n"))}</textarea></div>${saveRow(true)}</form>`);
+    $("ed-f").onsubmit = e => { e.preventDefault(); const t = $("ed-t").value.trim(); if (t.length < 2 || !$("ed-d").value) return;
+      const old = Object.fromEntries(ev.shifts.map(s => [s[0].toLowerCase(), s[2]]));
+      const shifts = $("ed-s").value.split("\n").map(l => l.split(",")).filter(p => p[0].trim()).map(([j, n]) => [j.trim(), Math.max(1, parseInt(n, 10) || 1), old[j.trim().toLowerCase()] || []]);
+      Object.assign(ev, { t, k: $("ed-k").value, d: $("ed-d").value, time: $("ed-tm").value.trim(), w: $("ed-w").value.trim(), shifts: shifts.length ? shifts : [["Helpers", 2, []]] }); save(); $("dlg").close(); renderAll(); };
+    $("ed-del").onclick = () => { if (!confirmIt("Delete this event?")) return; S.events = S.events.filter(x => x.id !== id); save(); $("dlg").close(); renderAll(); };
+  }
+  function editMember(id) {
+    const m = S.members.find(x => x.id === id); if (!m) return;
+    const br = ["Army", "Navy", "Air Force", "Marine Corps", "Coast Guard", "Space Force"].map(b => [b, b]);
+    const pos = [["", "Member"], ...["cmdr", "v1", "v2", "adj", "fin", "chap", "sgt", "svc", "hist"].map(k => [k, T[k]])];
+    dialog(`Edit ${m.n}`, `<form class="form" id="ed-f" novalidate>${fld("ed-n", "Name", m.n)}<div class="pair">${sel("ed-b", "Service", br, m.b)}${fld("ed-e", "Era", m.e)}</div><div class="pair">${sel("ed-p", "Position", pos, m.pos)}${sel("ed-d", "Dues", [["yes", "Paid this year"], ["no", "Not yet"], ["life", "Life member"]], m.d)}</div>${id === S.me ? "" : saveRow(true).replace("", "")}${id === S.me ? saveRow(false) : ""}</form>`);
+    $("ed-f").onsubmit = e => { e.preventDefault(); const n = $("ed-n").value.trim(); if (n.length < 2) return;
+      const wasOfficer = !!m.pos; Object.assign(m, { n, b: $("ed-b").value, e: $("ed-e").value.trim(), pos: $("ed-p").value, d: $("ed-d").value });
+      if (!wasOfficer && m.pos) S.privs[m.id] = { ...S.privs[m.id], ...defaultPrivs(m) };
+      save(); $("dlg").close(); renderAll(); };
+    if ($("ed-del")) $("ed-del").onclick = () => { if (!confirmIt(`Remove ${m.n} from the roster?`)) return; S.members = S.members.filter(x => x.id !== id); delete S.privs[id]; delete S.bios[id]; Object.values(S.att).forEach(a => { const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); }); S.events.forEach(ev => ev.shifts.forEach(s => { const i = s[2].indexOf(id); if (i >= 0) s[2].splice(i, 1); })); save(); $("dlg").close(); renderAll(); };
+  }
+  function editPost(id) {
+    const p = S.posts.find(x => x.id === id); if (!p) return;
+    dialog("Edit post", `<form class="form" id="ed-f" novalidate>${fld("ed-t", "Subject", p.t)}<div><label class="f" for="ed-x">Message</label><textarea id="ed-x">${esc(p.x)}</textarea></div>${saveRow(false)}</form>`);
+    $("ed-f").onsubmit = e => { e.preventDefault(); p.t = $("ed-t").value.trim() || p.t; p.x = $("ed-x").value.trim() || p.x; save(); $("dlg").close(); renderBoard(); };
+  }
+  function editMinutes(id) {
+    const x = S.minutes.find(y => y.id === id); if (!x) return;
+    const meets = S.meetings.slice().sort((a, b) => b.d.localeCompare(a.d)).map(m => [m.id, `${fmtShort(m.d)}: ${m.k}`]);
+    dialog("Edit minutes", `<form class="form" id="ed-f" novalidate>${sel("ed-m", "Meeting", meets, x.mid)}${sel("ed-st", "Status", [["draft", "Draft"], ["approved", "Approved"]], x.st)}
+      ${x.file && !x.text ? `<p class="hint">Uploaded file: ${esc(x.file)}</p>` : `<div><label class="f" for="ed-tx">Minutes</label><textarea class="draft" id="ed-tx">${esc(x.text || "")}</textarea></div>`}${saveRow(true)}</form>`);
+    $("ed-f").onsubmit = e => { e.preventDefault(); x.mid = +$("ed-m").value; x.st = $("ed-st").value; if ($("ed-tx")) x.text = $("ed-tx").value; save(); $("dlg").close(); renderMinutes(); };
+    $("ed-del").onclick = () => { if (!confirmIt("Delete these minutes?")) return; S.minutes = S.minutes.filter(y => y.id !== id); save(); $("dlg").close(); renderMinutes(); };
+  }
+  function editPostSettings() {
+    dialog("Post settings", `<form class="form" id="ed-f" novalidate>${fld("ed-s", "Regular meeting schedule", S.post.sched)}${fld("ed-w", "Meeting location", S.post.where)}${fld("ed-q", "Quorum (from your by-laws)", S.quorum, "number")}${saveRow(false)}</form>`);
+    $("ed-f").onsubmit = e => { e.preventDefault(); S.post.sched = $("ed-s").value.trim() || S.post.sched; S.post.where = $("ed-w").value.trim() || S.post.where; S.quorum = Math.max(1, parseInt($("ed-q").value, 10) || S.quorum); save(); $("dlg").close(); renderAll(); };
+  }
+  $("post-set").onclick = editPostSettings; $("sched-edit").onclick = editPostSettings;
+
+  // ---- privileges page
+  function renderPrivs() {
+    if (!can("admin")) { $("pv-list").innerHTML = ""; return; }
+    const q = $("pv-q").value.trim().toLowerCase(), admins = S.members.filter(m => (S.privs[m.id] || {}).admin).length;
+    const list = S.members.filter(m => !q || m.n.toLowerCase().includes(q)).sort((a, b) => (!!b.pos - !!a.pos) || a.n.split(" ").pop().localeCompare(b.n.split(" ").pop()));
+    $("pv-list").innerHTML = list.map(m => { const p = S.privs[m.id] || {};
+      return `<div class="priv"><h3><span>${esc(m.n)}${m.id === S.me ? " <small>(you)</small>" : ""}</span><span class="hint" style="font-family:var(--body);font-size:0.85rem;font-weight:400">${m.pos ? esc(posName(m.pos)) : "Member"}</span></h3>
+        <div class="boxes">${PERMS.map(([k, label]) => `<label><input type="checkbox" data-pm="${m.id}" data-pk="${k}" ${p[k] ? "checked" : ""} ${k === "admin" && p.admin && admins <= 1 ? "disabled title=\"At least one person must keep this\"" : ""}> ${esc(label)}</label>`).join("")}</div>
+        <div class="presets"><button type="button" class="btn small ghost" data-pp="${m.id}" data-set="officer">Give officer access</button><button type="button" class="btn small ghost" data-pp="${m.id}" data-set="member">Member access only</button></div></div>`; }).join("") || `<p class="hint">No one matches.</p>`;
+    $("pv-list").querySelectorAll("[data-pm]").forEach(c => c.onchange = () => { const id = +c.dataset.pm; S.privs[id] = { ...(S.privs[id] || {}), [c.dataset.pk]: c.checked }; save(); renderAll(); });
+    $("pv-list").querySelectorAll("[data-pp]").forEach(b => b.onclick = () => { const id = +b.dataset.pp, keepAdmin = (S.privs[id] || {}).admin && admins <= 1;
+      S.privs[id] = b.dataset.set === "officer" ? { ...allP(true), admin: !!(S.privs[id] || {}).admin } : { ...MEMBER_P, admin: keepAdmin }; save(); renderAll(); });
+  }
+  $("pv-q").oninput = renderPrivs;
+
+  // ---- sign in (preview: any password works; nothing is checked or sent anywhere)
+  function showLogin() {
+    $("li-org").textContent = T.name;
+    $("li-who").innerHTML = S.members.slice().sort((a, b) => a.n.split(" ").pop().localeCompare(b.n.split(" ").pop())).map(m => `<option value="${m.id}"${m.id === S.me ? " selected" : ""}>${esc(m.n)}${m.pos ? " (" + esc(posName(m.pos)) + ")" : ""}</option>`).join("");
+    $("li-pw").value = ""; $("li-ok").textContent = ""; $("login").hidden = false; document.body.style.overflow = "hidden";
+  }
+  function hideLogin() { $("login").hidden = true; document.body.style.overflow = ""; }
+  $("li-form").onsubmit = e => { e.preventDefault(); if (!$("li-pw").value) { $("li-ok").className = "ok bad"; $("li-ok").textContent = "Type a password (any password works in this preview)."; return; }
+    S.me = +$("li-who").value; S.session = true; $("li-pw").value = ""; save(); hideLogin(); renderAll(); route(); };
+  $("li-new").onsubmit = e => { e.preventDefault(); const n = $("li-name").value.trim();
+    if (n.length < 2) { $("li-new-ok").className = "ok bad"; $("li-new-ok").textContent = "Type your name."; return; }
+    if (!confirmIt("Clear the sample data in this browser and start a blank post?")) return;
+    S = { members: [{ id: 1, n, b: "Army", e: "", pos: "", d: "yes" }], meetings: [], att: {}, events: [], posts: [], minutes: [], bios: {}, me: 1, org: S.org || "legion", quorum: 7,
+      privs: { 1: allP(true) }, post: { sched: "Second Tuesday of each month, 7:00 PM", where: "Post home, Trenton" }, session: true };
+    save(); hideLogin(); renderAll(); route(); };
+  $("signout").onclick = () => { S.session = false; save(); showLogin(); };
+
+  // ---- backups: one file with everything typed in, to load later
+  $("bk-save").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: "post778", saved: new Date().toISOString(), data: S }, null, 1)], { type: "application/json" }));
+    a.download = `post778-backup-${iso(new Date())}.json`; document.body.appendChild(a); a.click(); a.remove(); };
+  $("bk-load").onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+    r.onload = () => { try { const j = JSON.parse(r.result), d = j.data || j; if (!Array.isArray(d.members)) throw 0; if (!confirmIt("Replace what's in this browser with the backup file?")) return; S = d; migrate(); T = TITLES[S.org] || TITLES.legion; save(); renderAll(); route(); }
+      catch { window.alert("That file isn't a Post 778 backup."); } e.target.value = ""; }; r.readAsText(f); };
+
+  function renderAll() { renderHome(); renderMeetings(); renderEvents(); renderBoard(); renderMembers(); renderAttendance(); renderMinutes(); packetMeetings(); renderBios(); renderPrivs(); applyRole(); }
 
   // ---- phone layout: home tiles, one section per screen
-  const NAMES = { meetings: "Meetings", events: "Events", board: "Message board", members: "Members", attendance: "Attendance", minutes: "Minutes", bios: "Member bios" };
+  const NAMES = { meetings: "Meetings", events: "Events", board: "Message board", members: "Members", attendance: "Attendance", minutes: "Minutes", bios: "Member bios", privs: "Privileges" };
   const phone = matchMedia("(max-width: 720px)");
   function route() {
     const m = location.hash.match(/^#\/(\w+)/), v = m && NAMES[m[1]] ? m[1] : "home";
@@ -1087,6 +1272,7 @@ body:not(.bios-page) #bios { display: none; }
   $("demo-set").open = !phone.matches;
   addEventListener("hashchange", route); phone.addEventListener("change", route);
   renderAll(); route();
+  if (!S.session) showLogin();
 })();
 </script>
 </body>
