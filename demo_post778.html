@@ -1051,7 +1051,7 @@ body:not(.bios-page) #bios { display: none; }
   function applyRole() { document.querySelectorAll("[data-perm]").forEach(el => el.hidden = !can(el.dataset.perm)); $("who-name").textContent = memberName(S.me); }
   $("org").value = S.org;
   $("org").onchange = () => { S.org = $("org").value; T = TITLES[S.org]; save(); renderAll(); };
-  $("reset").onclick = () => { try { localStorage.removeItem(KEY); } catch { } S = seed(); migrate(); S.session = false; T = TITLES[S.org]; $("org").value = S.org; showLogin(); $("draft-box").hidden = true; $("rec-audio").hidden = true; renderAll(); };
+  $("reset").onclick = () => { if (!window.confirm("Reset the demo? This erases everything typed in this browser and brings back the sample data. Save a backup file first if you want to keep it.")) return; try { localStorage.removeItem(KEY); } catch { } S = seed(); migrate(); S.session = false; T = TITLES[S.org]; $("org").value = S.org; showLogin(); $("draft-box").hidden = true; $("rec-audio").hidden = true; renderAll(); };
 
   // ---- meeting packet: agenda + last minutes + post numbers, printable
   const ORDER = o => o === "legion"
