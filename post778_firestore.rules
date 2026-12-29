@@ -1,0 +1,74 @@
+rules_version = '2';
+// Stahl Post 778 members site. Every page is members-only; the Privileges page is enforced here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uref() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function u() { return get(uref()).data; }
+    function approved() { return signedIn() && exists(uref()) && u().approved == true; }
+    function can(p) { return approved() && u().privs.get(p, false) == true; }
+    function ownerPath() { return /databases/$(database)/documents/settings/owner; }
+    // only inside the one-time batch that creates the first (administrator) account
+    function ownerSetup() { return signedIn() && !exists(ownerPath()) && getAfter(ownerPath()).data.uid == request.auth.uid; }
+    function only(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /settings/owner {
+      allow get: if true;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /settings/post {
+      allow read: if approved();
+      allow write: if can('admin') || ownerSetup();
+    }
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || can('admin'));
+      allow list: if can('admin');
+      allow create: if signedIn() && request.auth.uid == uid && (
+        (request.resource.data.approved == false && request.resource.data.memberId == null && request.resource.data.privs.size() == 0
+          && request.resource.data.keys().hasOnly(['email', 'name', 'approved', 'memberId', 'privs']))
+        || ownerSetup());
+      allow update: if can('admin') || (request.auth.uid == uid && only(['name']));
+      allow delete: if can('admin');
+    }
+    match /members/{id} {
+      allow read: if approved();
+      allow write: if can('members') || ownerSetup();
+    }
+    match /dues/{id} {
+      allow read: if can('duesView') || can('duesEdit');
+      allow create: if can('duesEdit') || can('members') || ownerSetup();
+      allow update: if can('duesEdit') || (can('members') && only([]));
+      allow delete: if can('duesEdit') || can('members');
+    }
+    match /meetings/{id} {
+      allow read: if approved();
+      allow write: if can('meetings');
+    }
+    match /att/{id} {
+      allow read: if approved();
+      allow write: if can('attendance') || can('meetings');
+    }
+    match /events/{id} {
+      allow read: if approved();
+      allow create, delete: if can('events');
+      allow update: if can('events') || (approved() && only(['shifts']));
+    }
+    match /posts/{id} {
+      allow read: if approved();
+      allow create: if approved() && request.resource.data.uid == request.auth.uid && (request.resource.data.get('pin', false) != true || can('board'));
+      allow update: if (approved() && resource.data.uid == request.auth.uid && only(['t', 'x', 'r']))
+                    || (can('board') && only(['pin', 'r']))
+                    || (approved() && only(['r']));
+      allow delete: if can('board') || (approved() && resource.data.uid == request.auth.uid);
+    }
+    match /minutes/{id} {
+      allow read: if can('minView') || can('minEdit');
+      allow write: if can('minEdit');
+    }
+    match /bios/{mid} {
+      allow read: if approved();
+      allow write: if can('bios') || (approved() && u().memberId == mid);
+    }
+  }
+}
