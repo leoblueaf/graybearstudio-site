@@ -56,15 +56,20 @@ service cloud.firestore {
     }
     match /posts/{id} {
       allow read: if approved();
-      allow create: if approved() && request.resource.data.uid == request.auth.uid && (request.resource.data.get('pin', false) != true || can('board'));
+      allow create: if approved() && request.resource.data.uid == request.auth.uid && ((request.resource.data.get('pin', false) != true && request.resource.data.get('pub', false) != true) || can('board'));
       allow update: if (approved() && resource.data.uid == request.auth.uid && only(['t', 'x', 'r']))
-                    || (can('board') && only(['pin', 'r']))
+                    || (can('board') && only(['pin', 'pub', 'r']))
                     || (approved() && only(['r']));
       allow delete: if can('board') || (approved() && resource.data.uid == request.auth.uid);
     }
     match /minutes/{id} {
       allow read: if can('minView') || can('minEdit');
       allow write: if can('minEdit');
+    }
+    // events and news that officers marked public: anyone can read, officers write
+    match /public/{id} {
+      allow read: if true;
+      allow write: if can('events') || can('board');
     }
     match /bios/{mid} {
       allow read: if approved();
